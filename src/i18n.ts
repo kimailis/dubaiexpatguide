@@ -1,40 +1,40 @@
+/// <reference types="vite/client" />
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-
 import enUI from './locales/en/ui.json';
-import ruUI from './locales/ru/ui.json';
-import deUI from './locales/de/ui.json';
-import frUI from './locales/fr/ui.json';
-import esUI from './locales/es/ui.json';
+import { DUBAI_DISTRICTS } from './data';
+import { EXTENDED_DISTRICTS } from './extendedData';
+import { EXPAT_GUIDES } from './guideData';
+import type { District } from './types';
 
-import enData from './locales/en/data.json';
-import ruData from './locales/ru/data.json';
-import deData from './locales/de/data.json';
-import frData from './locales/fr/data.json';
-import esData from './locales/es/data.json';
+export const languages = { en: 'English', ru: 'Русский', de: 'Deutsch', fr: 'Français', es: 'Español' };
+export const districts = [...DUBAI_DISTRICTS, ...EXTENDED_DISTRICTS];
 
-import enGuide from './locales/en/guide.json';
-import ruGuide from './locales/ru/guide.json';
-import deGuide from './locales/de/guide.json';
-import frGuide from './locales/fr/guide.json';
-import esGuide from './locales/es/guide.json';
+i18n.use(initReactI18next).init({
+  resources: { en: { ui: enUI, data: { items: districts }, guide: { items: EXPAT_GUIDES } } },
+  lng: 'en',
+  fallbackLng: 'en',
+  defaultNS: 'ui',
+  interpolation: { escapeValue: false },
+});
 
-i18n
-  .use(initReactI18next)
-  .init({
-    resources: {
-      en: { ui: enUI, data: enData, guide: enGuide },
-      ru: { ui: ruUI, data: ruData, guide: ruGuide },
-      de: { ui: deUI, data: deData, guide: deGuide },
-      fr: { ui: frUI, data: frData, guide: frGuide },
-      es: { ui: esUI, data: esData, guide: esGuide }
-    },
-    lng: 'en',
-    fallbackLng: 'en',
-    defaultNS: 'ui',
-    interpolation: {
-      escapeValue: false
-    }
-  });
+const locales = import.meta.glob('./locales/{de,es,fr,ru}/*.json', { import: 'default' });
+export async function switchLanguage(lang: string) {
+  if (!Object.hasOwn(languages, lang)) return;
+  if (!i18n.hasResourceBundle(lang, 'ui')) {
+    const load = (name: string) => locales[`./locales/${lang}/${name}.json`]();
+    const [ui, data, guide] = await Promise.all([load('ui'), load('data'), load('guide')]);
+    // Machine translation also altered Arabic names and other non-translatable fields.
+    const localized = districts.map(d => {
+      const entry = (data as District[]).find((item) => item.id === d.id);
+      return { ...d, ...entry, arabicName: d.arabicName, avgRent: d.avgRent };
+    });
+    i18n.addResourceBundle(lang, 'data', { items: localized });
+    i18n.addResourceBundle(lang, 'guide', { items: guide });
+    i18n.addResourceBundle(lang, 'ui', ui);
+  }
+  await i18n.changeLanguage(lang);
+  document.documentElement.lang = lang;
+}
 
 export default i18n;

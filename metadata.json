@@ -1,8 +1,6 @@
 {
-  "name": "DXB Nexus",
-  "description": "The ultimate guide to Dubai districts, real estate, and expat life.",
+  "name": "Dubai Expat Guide",
+  "description": "Compare Dubai neighbourhoods, annual rents and relocation guides.",
   "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
+  "majorCapabilities": []
 }

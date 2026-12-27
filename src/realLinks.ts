@@ -1,15 +1,7 @@
 import type { Company, Apartment, Car } from './types';
 
-/**
- * Real-link & data-reliability layer.
- *
- * The single most important rule in this file: **we never trust an LLM (or any
- * generated source) to produce a working URL or image.** Generated content is
- * great for descriptive text (company blurbs, job titles, realistic prices) but
- * routinely hallucinates URLs that 404. So every link a user can click and every
- * image we render is (re)built here deterministically and points at a real,
- * resolvable destination on a live marketplace.
- */
+// Built-in examples link to search results and employer sites. Sourced offers
+// have their own direct URLs and timestamps in server/collector.ts.
 
 export interface DistrictDynamicData {
   companies: Company[];
@@ -93,11 +85,7 @@ const KNOWN_COMPANY_CAREERS: Record<string, string> = {
   hikvision: 'https://www.hikvision.com/en/about/Join-Us/',
 };
 
-/**
- * Returns a real, working link for a job: the employer's actual careers page
- * when the company is recognised, otherwise a live LinkedIn Jobs search scoped
- * to the role and Dubai (always resolves to real, current postings).
- */
+// Use known careers pages or a Dubai job search.
 export function jobsLink(company: string, title: string): string {
   const norm = (company || '').toLowerCase().trim();
   for (const key of Object.keys(KNOWN_COMPANY_CAREERS)) {
@@ -107,12 +95,7 @@ export function jobsLink(company: string, title: string): string {
   return `https://www.linkedin.com/jobs/search/?keywords=${keywords}&location=Dubai%2C%20United%20Arab%20Emirates`;
 }
 
-/**
- * Vetted pools of real Unsplash photographs. Generated data frequently invents
- * Unsplash photo ids that resolve to 404s, so any rendered image is pinned to
- * one of these known-good URLs. (The UI also has an onError fallback as a final
- * safety net.)
- */
+// Illustrative photos only.
 const APARTMENT_IMAGES = [
   'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=600&auto=format&fit=crop',
   'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?q=80&w=600&auto=format&fit=crop',
@@ -162,7 +145,6 @@ function sanitizeCompany(c: Company): Company {
         department: isNonEmptyString(p.department) ? p.department : 'General',
         salaryRange: isNonEmptyString(p.salaryRange) ? p.salaryRange : 'Competitive (AED)',
         experience: isNonEmptyString(p.experience) ? p.experience : 'See listing',
-        // Always a real, resolvable destination — never the generated URL.
         careerUrl: jobsLink(c.name, p.title),
       })),
   };
@@ -209,12 +191,7 @@ function sanitizeCar(districtId: string, c: Car, index: number): Car {
   };
 }
 
-/**
- * Takes raw data from ANY source (LLM output, legacy DB rows, static seed data)
- * and returns a clean, reliable shape where every link/image is guaranteed real.
- * Invalid records (missing the descriptive essentials) are dropped rather than
- * shown with placeholder garbage.
- */
+// Rebuild search URLs and normalize built-in examples.
 export function sanitizeDistrictData(
   districtId: string,
   raw: Partial<DistrictDynamicData> | Company[] | null | undefined,
@@ -245,11 +222,7 @@ export function sanitizeDistrictData(
   };
 }
 
-/**
- * Deterministic, realistic used-car listings with real Dubizzle links. The
- * static dataset has no cars, so this guarantees the Cars tab is populated with
- * reliable, clickable listings even when the AI layer is unavailable.
- */
+// Illustrative Dubai car prices for offline browsing.
 const CAR_TEMPLATES: { make: string; model: string; year: number; mileageKm: number; priceAED: number }[] = [
   { make: 'Toyota', model: 'Land Cruiser VXR', year: 2022, mileageKm: 41000, priceAED: 285000 },
   { make: 'Nissan', model: 'Patrol Platinum', year: 2021, mileageKm: 58000, priceAED: 215000 },

@@ -1,20 +1,90 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Dubai Expat Guide
 
-# Run and deploy your AI Studio app
+Compare 14 Dubai districts by annual one-bedroom rent and pet rating, explore the map and read eight relocation guides. The React client and Express server run without an AI provider or API key. English, German, Spanish, French and Russian are available. Arabic place names are preserved across languages.
 
-This contains everything you need to run your app locally.
+## Run locally
 
-View your app in AI Studio: https://ai.studio/apps/de4de7bd-2a1a-440d-b4a2-140fc560ec7d
+Use Node.js 24 and npm. Install dependencies with `npm ci` and run `npm run dev`. Open [localhost:3000](http://localhost:3000) or the port specified by `PORT`. Configuration loads from the process environment, then `.env.local`, then `.env`. See [.env.example](.env.example).
 
-## Run Locally
+### Check and build
 
-**Prerequisites:**  Node.js
+```sh
+npm ci
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:browser
+npm audit --audit-level=high
+```
 
+Set `CHROMIUM_PATH` to use an existing Chromium installation. Tests use local fixtures and a separate server on port 3299. The browser suite exercises keyboard navigation, mobile layouts, themes, language switching, map filters, unavailable feeds and production routing.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+### Serve a production build
+
+```sh
+npm run build
+npm run refresh
+npm start
+```
+
+Refresh is optional and makes external requests. If it fails, the server can still start using the built-in directory. The server listens on `0.0.0.0:$PORT`, defaulting to port 3000. Package `dist/`, `package.json` and `package-lock.json` with `npm ci --omit=dev` for runtime. Only `dist/client/` is public. Deploy each build as one immutable revision so existing clients can finish fetching their assets.
+
+- `GET /api/health` reports availability, district count and the latest check timestamp among cached offers. A null timestamp means the cache contains no offers.
+- `GET /api/districts/difc/data` returns illustrative companies, apartments and cars plus a separate `listings` array for collected records. Unknown districts return 404. Query parameters cannot trigger a refresh.
+- Share a district or article using a link such as `/#district/marina` or `/#guide/employment`.
+
+## Data collection
+
+[The collector](server/collector.ts) uses the public [Greenhouse Job Board API](https://developers.greenhouse.io/job-board.html) for Careem and Deliveroo. It matches Dubai in the location field and skips titles explicitly naming Abu Dhabi, Sharjah or Ajman. These are city-wide results. Each offer shows the provider, check date and direct link. A check date records when a feed was read. Confirm availability on the provider's site.
+
+The application keeps historical examples separate from collected records. Static apartment and car links open marketplace searches. Photos are illustrative. The directory's rent estimates and pet ratings are editorial inputs, independent of the collector. The pet filter selects districts allowing pets with a score of at least four out of five.
+
+### Add an approved partner
+
+There are no rental or vehicle providers enabled by default. Obtain permission to retrieve and display listings. Configure only trusted, operator-approved public HTTPS endpoints. Each endpoint must be specific to one district and one listing type. A JSON feed is preferable when available.
+
+Example configuration for two fictional providers in `.env.local` follows.
+
+```dotenv
+LISTING_SOURCES='[{"name":"Rental partner","kind":"apartment","district":"difc","url":"https://rent.example/difc.json","format":"json"},{"name":"Dealer","kind":"car","district":"marina","url":"https://dealer.example/marina","format":"jsonld"}]'
+```
+
+A JSON partner feed returns an array like this one.
+
+```json
+[
+  {
+    "title": "One bedroom apartment",
+    "url": "/offers/123",
+    "priceCurrency": "AED",
+    "price": 85000,
+    "period": "year"
+  }
+]
+```
+
+- Supply a positive AED price and a direct HTTPS link on the same origin. Rental offers require `period` of `year`. Cars omit the period. Optional fields include `availability` and an ISO 8601 `validThrough` timestamp.
+- For approved HTML pages, `jsonld` reads embedded Schema.org `Car` or `Apartment` records with `name`, `url` and `offers`. Rentals require `offers.priceSpecification.unitCode` equal to `ANN`. The collector checks robots.txt, observes its crawl delay up to 30 seconds and skips pages with longer delays. A robots rule does not grant permission to republish content.
+- The collector requests one configured page per origin, up to 20 extra origins. It follows no redirects or discovered links, executes no page scripts and caps response time and size. Keep source configuration private and restrict worker network access to approved destinations.
+- A successful empty JSON feed clears old results. A failed feed preserves previously collected results with their original timestamps. Offers expire at their stated deadline or after 48 hours. A partial failure produces a nonzero exit status. Check the per-source logs and retry failed runs after resolving the cause.
+
+### Schedule refreshes
+
+Use one writer. `npm run refresh` writes a replacement snapshot with an atomic rename. Web instances read the file on startup and once per minute. The default path under the OS temporary directory is ephemeral.
+
+For a single always-on host, set `DB_FILE` to a writable persistent file and optionally enable `ENABLE_DAILY_REFRESH=true` for 03:00 Asia/Dubai. Run the initial refresh separately.
+
+For Cloud Run, schedule a single Cloud Run Job with Cloud Scheduler and keep the in-process schedule disabled. Mount the same persistent filesystem supporting atomic rename for the job and the web service. Configure identical `LISTING_SOURCES` and `DB_FILE`. Separate instances cannot share local temporary files. Monitor job status, feed counts, snapshot freshness and HTTP errors. Keep the previous revision available for rollback.
+
+## Before public launch
+
+1. Review rents, community statistics, pet regulations, immigration guidance and translations with local subject experts. Record the source and review date for each factual claim. The project contains illustrative content, including employer and salary examples. Tax and legal panels point to official authorities.
+2. Verify source permissions, the contact mailbox and privacy disclosures against the actual hosting and logging setup. Confirm commercial rights before displaying partner data.
+3. Confirm expected traffic fits the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/). For a traffic spike or guaranteed availability, arrange a tile service with appropriate capacity and update both the map URL and server content security policy. Preserve attribution.
+4. Exercise refresh, cold start, health monitoring and rollback in staging. Test on physical iOS and Android devices. The local browser suite uses Chromium viewport emulation.
+5. For organic search, publish distinct server-rendered pages with canonical URLs, localized metadata and a sitemap. The current hash links are convenient for sharing but provide limited per-article indexing.
+
+## Editorial workflow
+
+English source data lives in `src/data.ts`, `src/extendedData.ts` and `src/guideData.ts`. Run `npx tsx regenerate.ts` to export English JSON for translators. Review translated files in `src/locales/` before publishing. The language switch loads those files locally. No translation service runs on a visitor request.
