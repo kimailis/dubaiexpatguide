@@ -108,6 +108,8 @@ test('production responses restrict content, permissions and request methods', a
     expect(headers['x-powered-by']).toBeUndefined();
   }
   expect((await request.head('/')).status()).toBe(200);
+  expect((await request.get('/.local/listings.json')).status()).toBe(404);
+  expect((await request.get('/api/districts/difc/data')).headers()['cache-control']).toBe('no-store');
   const response = await request.post('/api/health');
   expect(response.status()).toBe(405);
   expect(response.headers().allow).toBe('GET, HEAD');
@@ -144,4 +146,50 @@ test('skip link, map keyboard controls, dialog scrolling and focus restoration',
   await page.keyboard.press('Escape');
   await expect(marker).toBeFocused();
   expect(blocked).toEqual([]);
+});
+
+test('map zoom and rent sorting work after a mobile search reset', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 690 });
+  await page.goto('/');
+  const search = page.getByRole('searchbox');
+  await search.fill('Marina');
+  await page.locator('.reset').press('Enter');
+  await expect(search).toBeFocused();
+  await page.locator('.switch-view').click();
+  const pin = page.locator('.district-pin').first();
+  await expect(pin).toBeVisible();
+  const position = () => pin.evaluate(el => el.style.transform);
+  const initial = await position();
+  await page.locator('.leaflet-control-zoom-in').click();
+  await expect.poll(position).not.toBe(initial);
+  await expect(page.locator('.leaflet-zoom-anim')).toHaveCount(0);
+  await page.locator('.leaflet-control-zoom-out').click();
+  await expect.poll(position).toBe(initial);
+  await page.locator('.sort').click();
+  await expect(page.locator('.district-list')).toBeVisible();
+  const rents = (await page.locator('.rent').allTextContents()).map(s => Number(s.replace(/\D/g, '')));
+  expect(rents).toHaveLength(14);
+  expect(rents).toEqual([...rents].sort((a, b) => a - b));
+  await page.locator('.sort').click();
+  await expect(page.locator('.district-list a').first()).toHaveId('district-card-difc');
+});
+
+test('matching rentals and dealer links are separated from stale or misplaced offers', async ({ page }) => {
+  const flat = { title: 'Marina apartment', source: 'Broker', checkedAt: Date.now(), district: 'marina',
+    kind: 'apartment', priceAED: 100000, url: 'https://agency.example/apartments/1' };
+  const car = { title: 'Sedan', source: 'Dealer', checkedAt: Date.now(), kind: 'car', priceAED: 60000,
+    url: 'https://dealer.example/cars/1' };
+  await page.route('**/api/districts/**', route => route.fulfill({ json: { listings: [
+    flat, car, { ...flat, district: 'difc' }, { ...car, expiresAt: Date.now() - 1 },
+    { ...flat, checkedAt: Date.now() - 49 * 3600000 }, { ...car, url: 'http://dealer.example/car' },
+  ] } }));
+  await page.goto('/#district/marina');
+  const offer = page.locator('dialog .feed a');
+  for (const [tab, row] of [['apartments', flat], ['cars', car]] as const) {
+    await page.locator('#tab-btn-' + tab).click();
+    await expect(offer).toHaveCount(1);
+    await expect(offer).toHaveAttribute('href', row.url);
+    await expect(offer).toContainText(row.source);
+    await expect(offer).toContainText('AED');
+  }
 });

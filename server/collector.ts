@@ -1,3 +1,5 @@
+import { agent, download } from './download';
+import { dealerRecords, rentalRecords } from './markets';
 import { isIP } from 'node:net';
 import { Parser } from 'htmlparser2';
 import robotsParser from 'robots-parser';
@@ -8,8 +10,8 @@ export type Source = { name: string; board: string } | {
   name: string;
   url: string;
   kind: 'car' | 'apartment';
-  district: string;
-  format: 'json' | 'jsonld';
+  district?: string;
+  format: 'json' | 'jsonld' | 'dealer' | 'rentals';
 };
 
 export function sources(config: string | undefined, districts: ReadonlyMap<string, unknown>): Source[] {
@@ -35,39 +37,27 @@ export function sources(config: string | undefined, districts: ReadonlyMap<strin
   return [{ name: 'Careem', board: 'careem' }, { name: 'Deliveroo', board: 'deliveroo' }, ...extra];
 }
 
-const agent = 'DubaiExpatGuideBot';
 export const validText = (s: unknown): s is string => typeof s === 'string' && !!s.trim() && s.length <= 240;
 
-async function download(url: string, robots = false) {
-  const response = await fetch(url, {
-    redirect: 'error',
-    signal: AbortSignal.timeout(12000),
-    headers: { 'User-Agent': agent + '/1.0' },
-  });
-  if (response.status !== 200 || !response.body) {
-    await response.body?.cancel();
-    if (robots && response.status === 404) return '';
-    throw new Error('HTTP ' + response.status);
-  }
-  let size = 0;
-  const chunks: Uint8Array[] = [];
-  for await (const chunk of response.body) {
-    size += chunk.length;
-    if (size > (robots ? 512_000 : 4_000_000)) throw new Error('Response too large');
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks).toString('utf8');
+// One robots request per origin per sequential refresh, including failures.
+export function createCollector() {
+  const policies = new Map<string, Promise<ReturnType<typeof robotsParser>>>();
+  return (source: Source) => collect(source, download, policies);
 }
 
-export async function collect(source: Source, get = download) {
+export async function collect(source: Source, get = download, policies = new Map<string, Promise<ReturnType<typeof robotsParser>>>()) {
   if ('board' in source) {
     const body = await get(`https://boards-api.greenhouse.io/v1/boards/${source.board}/jobs`);
     return parseListings(source, body);
   }
   // Only operator-approved pages. Never follow links, pagination or redirects.
-  if (source.format === 'jsonld') {
+  if (source.format !== 'json') {
     const url = new URL('/robots.txt', source.url).href;
-    const rules = robotsParser(url, await get(url, true));
+    if (!policies.has(url)) policies.set(url, get(url, true).then(body => {
+      if (/^\s*</.test(body)) throw new Error('Invalid robots response');
+      return robotsParser(url, body);
+    }));
+    const rules = await policies.get(url)!;
     const delay = Math.max(1, rules.getCrawlDelay(agent) ?? 0);
     if (!rules.isAllowed(source.url, agent) || delay > 30) throw new Error('Crawl not permitted');
     await wait(delay * 1000);
@@ -111,8 +101,14 @@ export function safeLink(source: Source, value: unknown) {
     if (url.protocol !== 'https:' || url.username || url.password || url.port) return;
     if ('board' in source) {
       if (!['boards.greenhouse.io', 'job-boards.greenhouse.io'].includes(url.hostname)
-        || !url.pathname.startsWith('/' + source.board + '/jobs/')) return;
-    } else if (url.origin !== new URL(source.url).origin) return;
+        || !url.pathname.startsWith('/' + source.board + '/jobs/')
+        || !/^\/[^/]+\/jobs\/\d+\/?$/.test(url.pathname)) return;
+    } else {
+      if (url.origin !== new URL(source.url).origin || url.pathname === '/') return;
+      if (source.format === 'dealer' && !/^\/cars\/[a-z0-9-]+\/$/.test(url.pathname)) return;
+      if (source.format === 'rentals' && !/^\/en\/property\/[a-z0-9-]+$/i.test(url.pathname)) return;
+      if (url.pathname === new URL(source.url).pathname && url.search === new URL(source.url).search) return;
+    }
     url.hash = '';
     return url.href;
   } catch { return; }
@@ -121,7 +117,10 @@ export function safeLink(source: Source, value: unknown) {
 export function parseListings(source: Source, body: string, checkedAt = Date.now()): Listing[] {
   const jobs = 'board' in source;
   const ld = !jobs && source.format === 'jsonld';
-  const records = jobs ? JSON.parse(body)?.jobs : ld ? structuredItems(body) : JSON.parse(body);
+  const records = jobs ? JSON.parse(body)?.jobs
+    : source.format === 'dealer' ? dealerRecords(body)
+    : source.format === 'rentals' ? rentalRecords(body, source.district!)
+    : ld ? structuredItems(body) : JSON.parse(body);
   if (!Array.isArray(records) || records.length > 10000) throw new Error('Unexpected feed format');
   const results = new Map<string, Listing>();
   let understood = 0;
@@ -135,7 +134,13 @@ export function parseListings(source: Source, body: string, checkedAt = Date.now
       if (!validText(location)) continue;
       understood++;
       if (!/\bDubai\b/i.test(location) || /\b(Abu Dhabi|Sharjah|Ajman)\b/i.test(title)) continue;
-      results.set(url, { ...base, kind: 'job' });
+      const jobId = new URL(url).pathname.split('/')[3];
+      if (record.id != null && String(record.id) !== jobId) continue;
+      const updatedAt = record.updated_at ? Date.parse(record.updated_at) : undefined;
+      const expiresAt = record.application_deadline ? Date.parse(record.application_deadline) : undefined;
+      if (expiresAt !== undefined && (!Number.isFinite(expiresAt) || expiresAt <= checkedAt)) continue;
+      if (updatedAt !== undefined && (!Number.isFinite(updatedAt) || updatedAt > checkedAt)) continue;
+      results.set(url, { ...base, kind: 'job', ...(updatedAt && { updatedAt }), ...(expiresAt && { expiresAt }) });
       continue;
     }
     if (ld && record['@type'].toLowerCase() !== source.kind) continue;
@@ -154,5 +159,7 @@ export function parseListings(source: Source, body: string, checkedAt = Date.now
     results.set(url, { ...base, priceAED, expiresAt, kind: source.kind, district: source.district });
   }
   if (records.length && !understood) throw new Error('No usable records');
-  return [...results.values()].slice(0, 100);
+  const rows = [...results.values()];
+  if (jobs) rows.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+  return rows.slice(0, 100);
 }

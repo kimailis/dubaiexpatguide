@@ -6,6 +6,25 @@ Compare 14 Dubai districts by annual one-bedroom rent and pet rating, explore th
 
 Use Node.js 24 and npm. Install dependencies with `npm ci` and run `npm run dev`. Open [localhost:3000](http://localhost:3000) or the port specified by `PORT`. Configuration loads from the process environment, then `.env.local`, then `.env`. See [.env.example](.env.example).
 
+### Test with live listings on this computer
+
+Use Node 24.5 or newer in the Node 24 line for environment proxy support.
+
+```sh
+npm ci
+npm run build
+npm run refresh:local
+npm run start:local
+```
+
+Open [127.0.0.1:3000](http://127.0.0.1:3000) and choose a district. The locally built server listens on loopback. The refresh writes a private file in `.local/listings.json`, separate from `DB_FILE`. A running local server reads updates within a minute. Reopen a district to see the new data. Run the refresh again when needed. Keep one writer and leave automatic scheduling off for manual tests.
+
+- **Jobs & employers** shows Dubai-wide Greenhouse postings with employer update dates where available, sorted by most recent update. The check date records when the worker read the feed. Older jobs can still be open.
+- **Rentals** checks one [Betterhomes](https://www.bhomes.com/en/rent/apartment/uae/dubai) results page for each district. The listed annual amount, destination and district must agree with the structured data. An empty district can still have example rentals.
+- **Used cars** checks the available inventory page of [Al Ain Class Motors](https://www.alainclass.com/cars/). Vehicles come from one luxury dealer across the UAE. Prices are asking prices in AED. No dealer vehicle is assigned to a particular neighbourhood.
+
+These local checks use fixed public pages, respect robots rules, and store only the fields needed for links and prices. Coverage is limited to the first results page. The worker does not follow pagination or fetch individual ads. Confirm availability with each provider. Obtain permission before redistributing third-party data. The standard server and refresh commands use a separate cache and omit the two local market sources.
+
 ### Check and build
 
 ```sh
@@ -30,7 +49,7 @@ npm start
 
 Refresh is optional and makes external requests. If it fails, the server can still start using the built-in directory. The server listens on `0.0.0.0:$PORT`, defaulting to port 3000. Package `dist/`, `package.json` and `package-lock.json` with `npm ci --omit=dev` for runtime. Only `dist/client/` is public. Deploy each build as one immutable revision so existing clients can finish fetching their assets.
 
-- `GET /api/health` reports availability, district count and the latest check timestamp among cached offers. A null timestamp means the cache contains no offers.
+- `GET /api/health` reports availability, district count and the latest check timestamp among cached offers. A null timestamp means the cache contains no offers. `activeListings` counts records within their expiry window. A recent timestamp from one source cannot confirm that all providers succeeded. Check the refresh exit code and per-source counts.
 - `GET /api/districts/difc/data` returns illustrative companies, apartments and cars plus a separate `listings` array for collected records. Unknown districts return 404. Query parameters cannot trigger a refresh.
 - Share a district or article using a link such as `/#district/marina` or `/#guide/employment`.
 
@@ -42,7 +61,7 @@ The application keeps historical examples separate from collected records. Stati
 
 ### Add an approved partner
 
-There are no rental or vehicle providers enabled by default. Obtain permission to retrieve and display listings. Configure only trusted, operator-approved public HTTPS endpoints. Each endpoint must be specific to one district and one listing type. A JSON feed is preferable when available.
+For deployments, the default sources provide jobs only. Obtain permission to retrieve and display listings. Configure only trusted, operator-approved public HTTPS endpoints. Each endpoint must be specific to one district and one listing type. A JSON feed is preferable when available.
 
 Example configuration for two fictional providers in `.env.local` follows.
 
@@ -66,7 +85,7 @@ A JSON partner feed returns an array like this one.
 
 - Supply a positive AED price and a direct HTTPS link on the same origin. Rental offers require `period` of `year`. Cars omit the period. Optional fields include `availability` and an ISO 8601 `validThrough` timestamp.
 - For approved HTML pages, `jsonld` reads embedded Schema.org `Car` or `Apartment` records with `name`, `url` and `offers`. Rentals require `offers.priceSpecification.unitCode` equal to `ANN`. The collector checks robots.txt, observes its crawl delay up to 30 seconds and skips pages with longer delays. A robots rule does not grant permission to republish content.
-- The collector requests one configured page per origin, up to 20 extra origins. It follows no redirects or discovered links, executes no page scripts and caps response time and size. Keep source configuration private and restrict worker network access to approved destinations.
+- Partner configuration accepts one endpoint per origin, up to 20 extra origins. It follows no redirects or discovered links, executes no page scripts and caps response time and size. Keep configuration private. Direct connections check resolved IP addresses. With an HTTPS proxy, apply destination controls at the proxy. Restrict worker network access to approved destinations.
 - A successful empty JSON feed clears old results. A failed feed preserves previously collected results with their original timestamps. Offers expire at their stated deadline or after 48 hours. A partial failure produces a nonzero exit status. Check the per-source logs and retry failed runs after resolving the cause.
 
 ### Schedule refreshes

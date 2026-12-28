@@ -71,18 +71,14 @@ const KNOWN_COMPANY_CAREERS: Record<string, string> = {
   'standard chartered': 'https://www.sc.com/en/careers/',
   'franklin templeton': 'https://www.franklintempleton.com/about-us/careers',
   emaar: 'https://www.emaar.com/en/careers/',
-  noon: 'https://careers.noon.com/',
-  careem: 'https://www.careem.com/careers/',
+  careem: 'https://jobs.careem.com/',
   mckinsey: 'https://www.mckinsey.com/careers/search-jobs',
   oracle: 'https://careers.oracle.com/',
-  bybit: 'https://www.bybit.com/en/careers',
-  'property finder': 'https://www.propertyfinder.ae/en/careers',
-  dubizzle: 'https://dubizzle.bamboohr.com/careers',
+  'property finder': 'https://www.propertyfinder.com/careers/',
+  dubizzle: 'https://www.dubizzlegroup.com/careers/',
   yalla: 'https://www.yallatech.ae/careers',
   deliveroo: 'https://careers.deliveroo.co.uk/',
   dmcc: 'https://www.dmcc.ae/careers',
-  instashop: 'https://instashop.com/en/careers',
-  hikvision: 'https://www.hikvision.com/en/about/Join-Us/',
 };
 
 // Use known careers pages or a Dubai job search.

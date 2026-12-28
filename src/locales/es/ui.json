@@ -190,7 +190,7 @@
   "company": "Empresa",
   "modal_cars": "Coches usados",
   "modal_curated_cars": "Ejemplos de precios de coches",
-  "examples": "Empleos, precios y fotos son ejemplos. Consulta disponibilidad y condiciones en los enlaces.",
+  "examples": "Los ejemplos siguientes son ilustrativos. Los enlaces abren una búsqueda o la página de una empresa. Confirma los precios y la disponibilidad con el proveedor.",
   "headline": "Dónde vivir en Dubái",
   "intro": "Compara alquileres y explora 14 barrios.",
   "dark": "Modo oscuro",
@@ -206,5 +206,8 @@
   "skip": "Ir al contenido",
   "map_instructions": "Elige un barrio o toca el mapa para centrarlo. Usa las flechas para moverlo.",
   "zoom_in": "Acercar",
-  "zoom_out": "Alejar"
+  "zoom_out": "Alejar",
+  "updated": "Actualizado",
+  "dealer_cars": "Ofertas de concesionarios",
+  "sort_rent": "Ordenar por alquiler más bajo"
 }

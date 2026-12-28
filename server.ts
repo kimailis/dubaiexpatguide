@@ -1,3 +1,6 @@
+import { mkdir } from 'node:fs/promises';
+import { localMarkets } from './server/markets';
+import { isCurrent } from './src/listings';
 import { sources } from './server/collector';
 import express from 'express';
 import path from 'node:path';
@@ -10,10 +13,13 @@ import { districts, refresh, readSnapshot, resolveDistrict } from './server/dist
 dotenv.config({ path: ['.env.local', '.env'], quiet: true });
 const isDev = process.env.NODE_ENV === 'development';
 const port = Number(process.env.PORT) || 3000;
-const file = process.env.DB_FILE || path.join(os.tmpdir(), 'dxb-database.json');
+const local = process.argv.includes('--local');
+const file = local ? path.resolve('.local/listings.json') : process.env.DB_FILE || path.join(os.tmpdir(), 'dxb-database.json');
 const feeds = sources(process.env.LISTING_SOURCES, districts);
+if (local) feeds.push(...localMarkets);
 
 async function runRefresh() {
+  if (local) await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   const count = await refresh(file, feeds);
   if (count !== feeds.length) throw new Error('Incomplete feed refresh');
 }
@@ -22,6 +28,7 @@ async function startServer() {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet({
+    strictTransportSecurity: { maxAge: 31536000, includeSubDomains: false },
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     contentSecurityPolicy: isDev ? false : {
       directives: {
@@ -63,13 +70,14 @@ async function startServer() {
     const latest = Math.max(0, ...snapshot.map(item => item.checkedAt));
     res.set('Cache-Control', 'no-store').json({
       ok: true, aiEnabled: false, districts: districts.size,
+      activeListings: snapshot.filter(item => isCurrent(item)).length,
       lastListingCheck: latest ? new Date(latest).toISOString() : null,
     });
   });
   app.get('/api/districts/:districtId/data', (req, res) => {
     const result = resolveDistrict(req.params.districtId, snapshot);
     if (!result) return res.status(404).json({ error: 'Unknown district' });
-    res.set('Cache-Control', 'public, max-age=60');
+    res.set('Cache-Control', 'no-store');
     res.set('X-Data-Source', result.source);
     res.json(result.data);
   });
@@ -93,7 +101,7 @@ async function startServer() {
     res.status(status).json({ error: status === 400 ? 'Bad request' : 'Internal server error' });
   };
   app.use(onError);
-  const server = app.listen(port, '0.0.0.0', () => console.log(`Listening on port ${port}`));
+  const server = app.listen(port, local || isDev ? '127.0.0.1' : '0.0.0.0', () => console.log(`Listening on port ${port}`));
   process.once('SIGTERM', () => {
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(1), 9000).unref();

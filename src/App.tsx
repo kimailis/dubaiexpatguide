@@ -103,7 +103,13 @@ export default function App() {
   };
   const [byRent, setByRent] = useState(false);
   const displayed = byRent ? [...filteredDistricts].sort((a, b) => a.avgRent.bed1 - b.avgRent.bed1) : filteredDistricts;
-  const reset = () => { setBudget(''); setPets(false); setSearchQuery(''); };
+  const search = React.useRef<HTMLInputElement>(null);
+  const reset = () => {
+    setBudget('');
+    setPets(false);
+    setSearchQuery('');
+    search.current?.focus();
+  };
   const filtersActive = searchQuery || budget || pets;
 
   return (
@@ -151,7 +157,7 @@ export default function App() {
         <section aria-label={t('directory')}>
           <div className="filters">
             <label className="search"><Search size={20}/>
-              <input type="search" aria-label={t('search')} placeholder={t('search')} value={searchQuery}
+              <input ref={search} type="search" aria-label={t('search')} placeholder={t('search')} value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)} />
             </label>
             <label className="budget">
@@ -174,7 +180,8 @@ export default function App() {
               <div className="result-heading">
                 <span role="status">{t('verified', { count: displayed.length })}</span>
                 {filtersActive && <button className="reset" onClick={reset}>{t('reset')}</button>}
-                <button className="sort" aria-pressed={byRent} onClick={() => setByRent(!byRent)}>
+                <button className="sort" aria-label={t('price') + ' · ' + t('sort_rent')} aria-pressed={byRent}
+                  onClick={() => { setByRent(!byRent); if (!wide) setShowMap(false); }}>
                   <ArrowDownWideNarrow size={15}/> {t('price')}
                 </button>
               </div>
@@ -189,8 +196,10 @@ export default function App() {
                       <h2>{dist.name}</h2>
                       <span lang="ar" dir="rtl">{dist.arabicName}</span>
                     </div>
-                    <div className="rent">{dist.avgRent.bed1.toLocaleString(i18n.language)} <small>AED</small></div>
-                    <ChevronRight size={17}/>
+                    <div className="rent">
+                      <div>{dist.avgRent.bed1.toLocaleString(i18n.language)} <small>AED</small></div>
+                      <ChevronRight size={17}/>
+                    </div>
                   </a>
                 ))}
               </div>

@@ -113,7 +113,7 @@ export const EXPAT_GUIDES: GuideArticle[] = [
               {
                 title: 'GulfTalent',
                 description: 'Major regional job board offering direct applications across all industries.',
-                link: { text: 'Visit GulfTalent', url: 'https://www.gulftalent.com/uae/jobs/dubai' }
+                link: { text: 'Visit GulfTalent', url: 'https://www.gulftalent.com/uae/jobs/city/dubai' }
               },
               {
                 title: 'Bayt',
@@ -213,7 +213,7 @@ export const EXPAT_GUIDES: GuideArticle[] = [
               {
                 title: 'AXA / GIG',
                 description: 'A very popular comprehensive choice for mid-to-high tier employer plans.',
-                link: { text: 'Visit GIG', url: 'https://www.gulfinsurance.ae/' }
+                link: { text: 'Visit GIG', url: 'https://www.gig-gulf.com/en/gig-gulf' }
               },
               {
                 title: 'Daman National',
@@ -490,7 +490,7 @@ export const EXPAT_GUIDES: GuideArticle[] = [
               {
                 title: 'Cars24 & Kavak',
                 description: 'Used car platforms offering fully inspected vehicles online, home delivery, and warranties.',
-                link: { text: 'Visit Cars24', url: 'https://www.cars24.com/ae/' }
+                link: { text: 'Visit Cars24', url: 'https://www.cars24.ae/' }
               },
               {
                 title: 'YallaMotor',
@@ -510,7 +510,7 @@ export const EXPAT_GUIDES: GuideArticle[] = [
               {
                 title: 'Ekar & Udrive',
                 description: 'App-based smart car-sharing. Unlock cars parked on the street with your phone and pay per minute.',
-                link: { text: 'Ekar', url: 'https://ekar.me/' }
+                link: { text: 'Udrive', url: 'https://udrive.ae/' }
               },
               {
                 title: 'Dubizzle (Classifieds)',
@@ -613,14 +613,14 @@ export const EXPAT_GUIDES: GuideArticle[] = [
                 link: { text: 'Dubizzle', url: 'https://dubai.dubizzle.com/property-for-rent/' }
               },
               {
-                title: 'Houza',
-                description: 'Created by a network of real estate agencies to combat fake listings, ensuring only genuine properties are shown.',
-                link: { text: 'Houza', url: 'https://houza.com/' }
+                title: 'Betterhomes',
+                description: 'Browse homes for rent by location and check prices on the listing page.',
+                link: { text: 'Betterhomes', url: 'https://www.bhomes.com/en/rent' }
               },
               {
-                title: 'Zoom Property',
-                description: 'Fast-growing property portal especially strong in affordable housing and new developments.',
-                link: { text: 'Zoom Property', url: 'https://www.zoomproperty.com/' }
+                title: 'Dubai Land Department',
+                description: 'Check the Dubai Land Department rental index for your area.',
+                link: { text: 'Dubai Land Department', url: 'https://dubailand.gov.ae/en/eservices/rental-index-overview/rental-index/' }
               }
             ]
           }

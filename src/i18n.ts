@@ -27,7 +27,10 @@ export async function switchLanguage(lang: string) {
     // Machine translation also altered Arabic names and other non-translatable fields.
     const localized = districts.map(d => {
       const entry = (data as District[]).find((item) => item.id === d.id);
-      return { ...d, ...entry, arabicName: d.arabicName, avgRent: d.avgRent };
+      const companies = d.companies.map((company, index) => ({
+        ...company, ...entry?.companies?.[index], name: company.name,
+      }));
+      return { ...d, ...entry, companies, arabicName: d.arabicName, avgRent: d.avgRent };
     });
     i18n.addResourceBundle(lang, 'data', { items: localized });
     i18n.addResourceBundle(lang, 'guide', { items: guide });

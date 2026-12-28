@@ -96,7 +96,7 @@
                 "description": "Крупнейшая региональная доска по трудоустройству, предлагающая прямые заявки во всех отраслях.",
                 "link": {
                   "text": "Посетите GulfTalent",
-                  "url": "https://www.gulftalent.com/uae/jobs/dubai"
+                  "url": "https://www.gulftalent.com/uae/jobs/city/dubai"
                 }
               },
               {
@@ -211,7 +211,7 @@
                 "description": "Очень популярный комплексный выбор для планов работодателей среднего и высокого уровня.",
                 "link": {
                   "text": "Посетите концерт",
-                  "url": "https://www.gulfinsurance.ae/"
+                  "url": "https://www.gig-gulf.com/en/gig-gulf"
                 }
               },
               {
@@ -545,7 +545,7 @@
                 "description": "Платформы для подержанных автомобилей, предлагающие полностью проверенные автомобили онлайн, доставку на дом и гарантии.",
                 "link": {
                   "text": "Посетите Cars24",
-                  "url": "https://www.cars24.com/ae/"
+                  "url": "https://www.cars24.ae/"
                 }
               },
               {
@@ -576,8 +576,8 @@
                 "title": "Экар и Удрайв",
                 "description": "Умный каршеринг на основе приложений. Разблокируйте припаркованные на улице машины с помощью телефона и платите поминутно.",
                 "link": {
-                  "text": "Ekar",
-                  "url": "https://ekar.me/"
+                  "text": "Udrive",
+                  "url": "https://udrive.ae/"
                 }
               },
               {
@@ -693,19 +693,19 @@
                 }
               },
               {
-                "title": "Houza",
-                "description": "Создан сетью агентств недвижимости для борьбы с поддельными объявлениями и обеспечивает показ только подлинных объектов недвижимости.",
+                "title": "Betterhomes",
+                "description": "Выберите район и проверьте стоимость аренды в объявлении.",
                 "link": {
-                  "text": "Houza",
-                  "url": "https://houza.com/"
+                  "text": "Betterhomes",
+                  "url": "https://www.bhomes.com/en/rent"
                 }
               },
               {
-                "title": "Масштабировать свойство",
-                "description": "Быстрорастущий портал недвижимости, особенно популярный в сфере доступного жилья и новостроек.",
+                "title": "Dubai Land Department",
+                "description": "Проверьте индекс арендной платы Земельного департамента Дубая для вашего района.",
                 "link": {
-                  "text": "Масштабировать свойство",
-                  "url": "https://www.zoomproperty.com/"
+                  "text": "Dubai Land Department",
+                  "url": "https://dubailand.gov.ae/en/eservices/rental-index-overview/rental-index/"
                 }
               }
             ]

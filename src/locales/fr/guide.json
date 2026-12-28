@@ -96,7 +96,7 @@
                 "description": "Grand site d'emploi régional proposant des candidatures directes dans tous les secteurs.",
                 "link": {
                   "text": "Visitez GulfTalent",
-                  "url": "https://www.gulftalent.com/uae/jobs/dubai"
+                  "url": "https://www.gulftalent.com/uae/jobs/city/dubai"
                 }
               },
               {
@@ -211,7 +211,7 @@
                 "description": "Un choix complet très populaire pour les régimes d’employeurs de niveau intermédiaire à élevé.",
                 "link": {
                   "text": "Visitez GIG",
-                  "url": "https://www.gulfinsurance.ae/"
+                  "url": "https://www.gig-gulf.com/en/gig-gulf"
                 }
               },
               {
@@ -545,7 +545,7 @@
                 "description": "Plateformes de voitures d'occasion proposant des véhicules entièrement inspectés en ligne, livraison à domicile et garanties.",
                 "link": {
                   "text": "Visitez Cars24",
-                  "url": "https://www.cars24.com/ae/"
+                  "url": "https://www.cars24.ae/"
                 }
               },
               {
@@ -576,8 +576,8 @@
                 "title": "Ekar et Udrive",
                 "description": "Partage de voiture intelligent basé sur des applications. Déverrouillez les voitures garées dans la rue avec votre téléphone et payez à la minute.",
                 "link": {
-                  "text": "Ekar",
-                  "url": "https://ekar.me/"
+                  "text": "Udrive",
+                  "url": "https://udrive.ae/"
                 }
               },
               {
@@ -693,19 +693,19 @@
                 }
               },
               {
-                "title": "Houza",
-                "description": "Créé par un réseau d'agences immobilières pour lutter contre les fausses annonces, garantissant que seules les véritables propriétés sont affichées.",
+                "title": "Betterhomes",
+                "description": "Recherchez un logement par quartier et vérifiez le prix dans l’annonce.",
                 "link": {
-                  "text": "Houza",
-                  "url": "https://houza.com/"
+                  "text": "Betterhomes",
+                  "url": "https://www.bhomes.com/en/rent"
                 }
               },
               {
-                "title": "Propriété Zoom",
-                "description": "Portail immobilier à croissance rapide, particulièrement performant dans le domaine du logement abordable et des nouveaux développements.",
+                "title": "Dubai Land Department",
+                "description": "Consultez l’indice des loyers du Dubai Land Department pour votre quartier.",
                 "link": {
-                  "text": "Propriété Zoom",
-                  "url": "https://www.zoomproperty.com/"
+                  "text": "Dubai Land Department",
+                  "url": "https://dubailand.gov.ae/en/eservices/rental-index-overview/rental-index/"
                 }
               }
             ]

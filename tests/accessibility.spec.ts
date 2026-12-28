@@ -100,3 +100,26 @@ test('reflow with custom text spacing in all languages at 320 CSS pixels', async
     }
   }
 });
+
+test('doubling text size at 320px preserves the directory in every language', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.route('**/text-size.css', route => route.fulfill({
+    contentType: 'text/css', body: '* { font-size: var(--test-size) !important }',
+  }));
+  for (const lang of ['en', 'fr', 'es', 'de', 'ru']) {
+    await page.goto('/');
+    await page.locator('.language select').selectOption(lang);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      const elements = [...document.querySelectorAll<HTMLElement>('body *')];
+      const sizes = elements.map(el => parseFloat(getComputedStyle(el).fontSize) * 2);
+      elements.forEach((el, i) => el.style.setProperty('--test-size', sizes[i] + 'px'));
+    });
+    await page.addStyleTag({ url: '/text-size.css' });
+    const overflow = await page.evaluate(() =>
+      [...document.querySelectorAll('body,.language,.intro,.filters,.district-list a,.articles,footer')]
+        .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className));
+    expect(overflow, lang).toEqual([]);
+  }
+});

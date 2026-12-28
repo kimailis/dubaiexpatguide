@@ -12,7 +12,9 @@
     "start": "NODE_ENV=production node dist/server.cjs",
     "test": "tsx --test tests/*.test.ts",
     "refresh": "node dist/server.cjs --refresh",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "refresh:local": "node dist/server.cjs --local --refresh",
+    "start:local": "NODE_ENV=production node dist/server.cjs --local"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
@@ -23,6 +25,7 @@
     "helmet": "^9.0.0",
     "htmlparser2": "^12.0.0",
     "i18next": "^26.3.1",
+    "ipaddr.js": "^2.5.0",
     "leaflet": "^1.9.4",
     "leaflet-gesture-handling": "^1.2.2",
     "lucide-react": "^0.546.0",

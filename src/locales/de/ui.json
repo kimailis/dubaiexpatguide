@@ -190,7 +190,7 @@
   "company": "Unternehmen",
   "modal_cars": "Gebrauchtwagen",
   "modal_curated_cars": "Preisbeispiele für Autos",
-  "examples": "Stellen, Preise und Fotos sind Beispiele. Verfügbarkeit und Bedingungen auf den verlinkten Seiten prüfen.",
+  "examples": "Die folgenden Beispiele dienen zur Orientierung. Die Links öffnen eine Suche oder eine Arbeitgeberseite. Preise und Verfügbarkeit beim Anbieter prüfen.",
   "headline": "Wohnen in Dubai",
   "intro": "Mieten vergleichen und 14 Stadtteile erkunden.",
   "dark": "Dunkler Modus",
@@ -206,5 +206,8 @@
   "skip": "Zum Inhalt",
   "map_instructions": "Stadtteil wählen oder zum Zentrieren auf die Karte tippen. Mit Pfeiltasten verschieben.",
   "zoom_in": "Vergrößern",
-  "zoom_out": "Verkleinern"
+  "zoom_out": "Verkleinern",
+  "updated": "Aktualisiert",
+  "dealer_cars": "Händlerangebote",
+  "sort_rent": "Nach niedrigster Miete sortieren"
 }

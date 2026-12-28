@@ -179,6 +179,7 @@ export default function DistrictMap({ districts, activeDistrict, onHoverDistrict
     <div className="w-full h-full relative isolate bg-wash">
       <span className="sr-only" id="map-instructions">{t('map_instructions')}</span>
       <MapContainer center={[25.14, 55.24]} zoom={11} minZoom={9} zoomControl={false}
+        zoomAnimation={!matchMedia('(prefers-reduced-motion: reduce)').matches}
         className="w-full h-full z-0 !bg-wash" {...{ gestureHandling: true }}>
         <ZoomControl key={i18n.language} position="bottomright" zoomInTitle={t('zoom_in')} zoomOutTitle={t('zoom_out')} />
         <TileLayer

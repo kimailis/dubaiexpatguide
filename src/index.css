@@ -55,11 +55,12 @@ svg { flex-shrink: 0; }
 .brand em { font-weight: 450; }
 .brand svg { color: var(--accent); }
 .guide-jump, .language { gap: 8px; }
-.language { position: relative; min-height: 44px; font-size: 13px; }
+.language { flex-shrink: 0; position: relative; min-height: 44px; font-size: 13px; }
 .language select { position: absolute; inset: 0; opacity: 0; width: 100%; }
 .theme-toggle { width: 44px; height: 44px; justify-content: center; border-radius: 50%; border: 1px solid var(--rule); }
 .theme-toggle:hover, .articles a:hover, .feed a:hover { background: var(--wash); }
 .intro { display: flex; align-items: center; justify-content: space-between; min-height: 188px; padding: 16px 0; }
+.intro, #guides, footer, .result-heading, .pets { overflow-wrap: anywhere; }
 .intro h1, #guides h2 { font: 500 clamp(38px, 4.3vw, 66px)/1.07 var(--font-serif); letter-spacing: -.055em; text-wrap: balance; }
 .intro p { color: var(--muted); font-size: 16px; margin-top: 12px; text-wrap: balance; }
 .skyline { width: 46%; color: var(--water); }
@@ -79,12 +80,12 @@ svg { flex-shrink: 0; }
 .sort { margin-left: auto; color: var(--muted); }
 .sort[aria-pressed=true], .reset { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .district-list { overflow-y: auto; scrollbar-color: var(--muted) transparent; scrollbar-width: thin; }
-.district-list a { border-bottom: 1px solid var(--rule); padding: 17px 20px; gap: 10px; outline-offset: -3px; }
+.district-list a { flex-wrap: wrap; border-bottom: 1px solid var(--rule); padding: 17px 20px; gap: 10px; outline-offset: -3px; }
 .district-list a:hover, .district-list .highlight { background: var(--wash); }
-.district-list a > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.district-list a > div:first-child { flex: 1 1 6em; min-width: 0; overflow-wrap: anywhere; }
 .district-list h2 { font: 550 21px/1.16 var(--font-serif); letter-spacing: -.035em; }
 .district-list span { color: var(--muted); font: 15px/1.5 system-ui; }
-.rent { margin-left: auto; white-space: nowrap; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; }
+.rent { margin-left: auto; display: flex; align-items: center; gap: inherit; white-space: nowrap; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; }
 .rent small { font-size: 11px; font-weight: 500; }
 .district-list svg { color: var(--muted); }
 #no-districts, .empty-map { padding: 24px; }
@@ -113,6 +114,8 @@ dialog [class*="text-[8px]"], dialog [class*="text-[9px]"], dialog [class*="text
 dialog .text-xs { font-size: 14px; line-height: 1.5; }
 .feed { margin-bottom: 20px; }
 .feed a { color: var(--accent); border-bottom: 1px solid var(--rule); justify-content: space-between; padding: 14px 6px; font-size: 14px; }
+.feed a > span { min-width: 0; }
+.feed a > b { flex-shrink: 0; max-width: 42%; }
 .feed small { display: block; font-size: 12px; margin-top: 4px; }
 .advisory { font-size: 14px; color: var(--muted); margin-bottom: 22px; }
 @media (max-width: 940px) {

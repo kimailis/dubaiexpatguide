@@ -190,7 +190,7 @@
   "company": "Entreprise",
   "modal_cars": "Voitures d’occasion",
   "modal_curated_cars": "Exemples de prix automobiles",
-  "examples": "Emplois, prix et photos sont des exemples. Vérifiez les disponibilités et conditions sur les sites indiqués.",
+  "examples": "Les exemples ci-dessous sont indicatifs. Les liens ouvrent une recherche ou le site de l’employeur. Vérifiez les prix et la disponibilité auprès du fournisseur.",
   "headline": "Où vivre à Dubaï",
   "intro": "Comparez les loyers et explorez 14 quartiers.",
   "dark": "Mode sombre",
@@ -206,5 +206,8 @@
   "skip": "Aller au contenu",
   "map_instructions": "Sélectionnez un quartier ou touchez la carte pour la recentrer. Utilisez les flèches pour la déplacer.",
   "zoom_in": "Agrandir",
-  "zoom_out": "Réduire"
+  "zoom_out": "Réduire",
+  "updated": "Mis à jour le",
+  "dealer_cars": "Annonces de concessionnaires",
+  "sort_rent": "Trier par loyer croissant"
 }

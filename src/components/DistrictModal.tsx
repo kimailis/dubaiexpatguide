@@ -1,4 +1,4 @@
-import { isListing, type Listing } from '../listings';
+import { isCurrent, isListing, type Listing } from '../listings';
 import Modal from './Modal';
 import React, { useState } from 'react';
 import type { District, Company } from '../types';
@@ -31,7 +31,7 @@ interface DistrictModalProps {
 type TabType = 'overview' | 'companies' | 'apartments' | 'cars' | 'tax' | 'pets' | 'demographics';
 
 export default function DistrictModal({ district, onClose }: DistrictModalProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [examples] = useState(() => {
     const data = sanitizeDistrictData(district.id, district);
@@ -55,9 +55,22 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
     return () => { controller.abort(); clearTimeout(timer); };
   }, [district.id]);
 
+  // A tab can remain open beyond the provider's deadline or the cache lifetime.
+  useEffect(() => {
+    if (!listings.length) return;
+    const expire = () => setListings(rows => rows.filter(row => isCurrent(row)));
+    const timer = setInterval(expire, 60000);
+    window.addEventListener('focus', expire);
+    return () => { clearInterval(timer); window.removeEventListener('focus', expire); };
+  }, [listings.length]);
+
   const kind = activeTab === 'companies' ? 'job' : activeTab === 'apartments' ? 'apartment' :
     activeTab === 'cars' ? 'car' : null;
-  const matches = listings.filter(row => row.kind === kind);
+  const matches = listings.filter(row => row.kind === kind && isCurrent(row)
+    && (!row.district || row.district === district.id));
+  const formatDate = (value: number) => new Date(value).toLocaleDateString(i18n.language, {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dubai',
+  });
 
   const toUSD = (aedVal: number) => {
     return Math.round(aedVal / 3.67).toLocaleString('en-US', {
@@ -193,14 +206,18 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
             </div>
             {matches.length > 0 && (
               <section className="feed">
-                <h2>{kind === 'job' ? t('dubai_jobs') : t('source_offers')}</h2>
+                <h2>{kind === 'job' ? t('dubai_jobs') : kind === 'car' ? t('dealer_cars') : t('source_offers')}</h2>
                 {matches.map(item => (
                   <a key={item.url} href={item.url} target="_blank" rel="noreferrer">
                     <span>
-                      <strong>{item.title}</strong>
-                      <small>{item.source} · {t('checked')} {new Date(item.checkedAt).toLocaleDateString()}</small>
+                      <strong lang={item.kind === 'job' ? 'en' : undefined}>{item.title}</strong>
+                      <small>
+                        {item.source}
+                        {item.updatedAt && <> · {t('updated')} {formatDate(item.updatedAt)}</>}
+                        {' · '}{t('checked')} {formatDate(item.checkedAt)}
+                      </small>
                     </span>
-                    {item.priceAED && <b>{item.priceAED.toLocaleString()} AED {kind === 'apartment' && t('modal_yr')}</b>}
+                    {item.priceAED && <b>{item.priceAED.toLocaleString(i18n.language)} AED {kind === 'apartment' && t('modal_yr')}</b>}
                     <ExternalLink size={16} />
                   </a>
                 ))}
@@ -316,6 +333,7 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                                     {comp.openPositions && comp.openPositions.length > 0 && (
                                       <a
                                         href={comp.openPositions[0].careerUrl}
+                                        aria-label={t('modal_ent_portal') + ' · ' + comp.name}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         id={`career-btn-${comp.name.replace(/\s+/g, '-')}`}

@@ -150,7 +150,7 @@
   "company": "Company",
   "modal_cars": "Used cars",
   "modal_curated_cars": "Example car prices",
-  "examples": "Jobs, prices and photos are illustrative. Check availability and terms on the linked sites.",
+  "examples": "The examples below are illustrative. Browse opens a search or employer page. Confirm prices and availability with the provider.",
   "headline": "Where to live in Dubai",
   "intro": "Compare rents and explore life across 14 neighbourhoods.",
   "dark": "Dark mode",
@@ -166,5 +166,8 @@
   "skip": "Skip to content",
   "map_instructions": "Select a district or tap the map to recenter. Use the arrow keys to pan.",
   "zoom_in": "Zoom in",
-  "zoom_out": "Zoom out"
+  "zoom_out": "Zoom out",
+  "updated": "Updated",
+  "dealer_cars": "Dealer listings",
+  "sort_rent": "Sort by lowest rent"
 }
