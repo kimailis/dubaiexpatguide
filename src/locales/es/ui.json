@@ -208,6 +208,9 @@
   "zoom_in": "Acercar",
   "zoom_out": "Alejar",
   "updated": "Actualizado",
+  "show_more": "Ver más",
+  "vat_included": "IVA incluido",
+  "vat_extra": "IVA no incluido",
   "dealer_cars": "Ofertas de concesionarios",
   "sort_rent": "Ordenar por alquiler más bajo"
 }

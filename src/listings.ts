@@ -8,6 +8,7 @@ export interface Listing {
   checkedAt: number;
   updatedAt?: number;
   district?: string;
+  vatIncluded?: boolean;
   priceAED?: number;
   expiresAt?: number;
 }
@@ -25,6 +26,7 @@ export function isListing(value: unknown): value is Listing {
       || typeof row.checkedAt !== 'number' || !Number.isFinite(new Date(row.checkedAt).getTime())
       || (row.updatedAt !== undefined && (!Number.isSafeInteger(row.updatedAt) || row.updatedAt > row.checkedAt))
       || (row.expiresAt !== undefined && !Number.isSafeInteger(row.expiresAt))
+      || (row.vatIncluded !== undefined && typeof row.vatIncluded !== 'boolean')
       || typeof row.url !== 'string') return false;
   try {
     const url = new URL(row.url);

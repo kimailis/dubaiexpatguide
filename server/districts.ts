@@ -16,9 +16,8 @@ const baseline = new Map([...districts].map(([id, d]) => {
 export function resolveDistrict(id: string, snapshot: Listing[], now = Date.now()) {
   const fallback = baseline.get(id);
   if (!fallback) return;
-  const listings = snapshot.filter(item => (!item.district || item.district === id)
-    && isCurrent(item, now));
-  listings.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+  const listings = snapshot.filter(item => (!item.district || item.district === id) && isCurrent(item, now));
+  listings.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0) || (a.priceAED ?? 0) - (b.priceAED ?? 0));
   return { source: listings.length ? 'feeds' : 'static', data: { ...fallback, listings } };
 }
 
@@ -51,7 +50,9 @@ export async function readSnapshot(file: string, sources: Source[]): Promise<Lis
           ...(row.expiresAt !== undefined && { expiresAt: row.expiresAt }) });
       } else if (row.kind === source.kind && row.district === source.district &&
                  Number.isFinite(row.priceAED) && row.priceAED > 0) {
-        rows.push({ ...base, kind: source.kind, district: source.district, priceAED: row.priceAED, expiresAt: row.expiresAt });
+        rows.push({ ...base, kind: source.kind, district: source.district,
+          ...(source.format === 'firstChoice' && typeof row.vatIncluded === 'boolean' && { vatIncluded: row.vatIncluded }),
+          priceAED: row.priceAED, expiresAt: row.expiresAt });
       }
     }
     return rows;
@@ -65,20 +66,30 @@ export async function refresh(file: string, sources: Source[], getListings = cre
   const previous = await readSnapshot(file, sources);
   const listings = new Map<string, Listing>();
   let updated = 0;
+  // One queue per built-in host, with a single queue for custom sources.
+  const groups = new Map<string, Source[]>();
   for (const source of sources) {
-    const label = 'district' in source && source.district ? source.name + ' ' + source.district : source.name;
-    try {
-      const rows = await getListings(source);
-      for (const item of rows) listings.set(item.url, item);
-      console.log(label, rows.length, 'listings');
-      updated++;
-    } catch (err) {
-      console.warn('Feed unavailable', label, (err as Error).name);
-      for (const row of previous) {
-        if (row.source === source.name && ('board' in source || row.district === source.district) && safeLink(source, row.url)) listings.set(row.url, row);
+    const key = 'board' in source ? source.platform || 'greenhouse'
+      : ['json', 'jsonld'].includes(source.format) ? 'custom' : new URL(source.url).origin;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(source);
+  }
+  await Promise.all([...groups.values()].map(async group => {
+    for (const source of group) {
+      const label = 'district' in source && source.district ? source.name + ' ' + source.district : source.name;
+      try {
+        const rows = await getListings(source);
+        for (const item of rows) listings.set(item.url, item);
+        console.log(label, rows.length, 'listings');
+        updated++;
+      } catch (err) {
+        console.warn('Feed unavailable', label, (err as Error).name);
+        for (const row of previous) {
+          if (row.source === source.name && ('board' in source || row.district === source.district) && safeLink(source, row.url)) listings.set(row.url, row);
+        }
       }
     }
-  }
+  }));
   // Publish a single snapshot. Concurrent readers never see an incomplete file.
   if (updated) {
     const temp = file + '.' + randomUUID();

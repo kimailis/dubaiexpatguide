@@ -60,7 +60,25 @@ async function startServer() {
   let snapshot = await readSnapshot(file, feeds);
   const reload = setInterval(async () => { snapshot = await readSnapshot(file, feeds); }, 60_000);
   reload.unref();
-  if (process.env.ENABLE_DAILY_REFRESH === 'true') {
+  if (local) {
+    // Never start a second crawl while the previous one is still running.
+    // A restart with a recent snapshot should not re-fetch hundreds of pages.
+    const interval = 12 * 3600_000;
+    const latest = Math.max(0, ...snapshot.map(item => item.checkedAt));
+    async function update() {
+      let delay = interval;
+      try {
+        await runRefresh();
+      } catch (error) {
+        console.error('Local refresh incomplete', (error as Error).message);
+        delay = 3600_000;
+      } finally {
+        snapshot = await readSnapshot(file, feeds);
+        setTimeout(update, delay).unref();
+      }
+    }
+    setTimeout(update, Math.max(0, latest + interval - Date.now())).unref();
+  } else if (process.env.ENABLE_DAILY_REFRESH === 'true') {
     const { default: cron } = await import('node-cron');
     cron.schedule('0 3 * * *', () => runRefresh().catch(console.error),
       { timezone: 'Asia/Dubai', noOverlap: true });
@@ -68,9 +86,15 @@ async function startServer() {
 
   app.get('/api/health', (_req, res) => {
     const latest = Math.max(0, ...snapshot.map(item => item.checkedAt));
+    const active = snapshot.filter(item => isCurrent(item));
+    const rentals = active.filter(item => item.kind === 'apartment');
     res.set('Cache-Control', 'no-store').json({
       ok: true, aiEnabled: false, districts: districts.size,
-      activeListings: snapshot.filter(item => isCurrent(item)).length,
+      activeListings: active.length,
+      jobs: active.filter(item => item.kind === 'job').length,
+      cars: active.filter(item => item.kind === 'car').length,
+      districtRentals: rentals.length,
+      districtsWithRentals: new Set(rentals.map(item => item.district)).size,
       lastListingCheck: latest ? new Date(latest).toISOString() : null,
     });
   });

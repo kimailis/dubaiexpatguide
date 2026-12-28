@@ -15,6 +15,16 @@ for (const [width, colorScheme] of [[1280, 'light'], [320, 'dark']] as const) {
     test.setTimeout(180000);
     await page.setViewportSize({ width, height: 840 });
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    // Include the longer live-listing UI and disclosure button in both themes.
+    await page.route('**/api/districts/**', route => route.fulfill({ json: { listings: [
+      ...Array.from({ length: 12 }, (_, n) => ({ kind: 'car', title: 'Used sedan ' + n,
+        url: 'https://dealer.example/cars/' + n, source: 'Dealer', priceAED: 30000 + n,
+        checkedAt: Date.now(), vatIncluded: false })),
+      { kind: 'apartment', title: 'One bedroom apartment in Dubai Marina', district: 'marina',
+        source: 'Agency', priceAED: 105000, checkedAt: Date.now(), url: 'https://agency.example/flat' },
+      { kind: 'job', title: 'Guest Services Supervisor', source: 'Employer', checkedAt: Date.now(),
+        updatedAt: Date.now() - 86400000, url: 'https://employer.example/job' },
+    ] } }));
     await page.goto('/');
     const scan = (name: string) => test.step(name, async () => {
       await page.evaluate(() => document.fonts.ready);
@@ -48,6 +58,7 @@ for (const [width, colorScheme] of [[1280, 'light'], [320, 'dark']] as const) {
     for (const topic of topics) {
       if (width === 320) await page.locator('dialog select').selectOption(topic);
       else await page.locator('#tab-btn-' + topic).click();
+      if (topic === 'cars') await expect(page.locator('.more-listings')).toBeVisible();
       await scan(topic);
     }
     await page.keyboard.press('Escape');

@@ -6,7 +6,7 @@ import { localMarkets } from '../server/markets';
 import { isPublicAddress } from '../server/download';
 
 const dealer = localMarkets[0];
-const marina = localMarkets.find(s => 'district' in s && s.district === 'marina')!;
+const marina = localMarkets.find(s => 'format' in s && s.format === 'rentals' && s.district === 'marina')!;
 
 test('local feeds cover all districts and are separate from public defaults', () => {
   assert.deepEqual(new Set(localMarkets.flatMap(s => 'district' in s && s.district ? [s.district] : [])),

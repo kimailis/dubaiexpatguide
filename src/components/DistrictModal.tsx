@@ -1,9 +1,9 @@
 import { isCurrent, isListing, type Listing } from '../listings';
 import Modal from './Modal';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { District, Company } from '../types';
 import { fallbackCars, sanitizeDistrictData } from '../realLinks';
-import { useEffect } from 'react';
+
 import {
   X,
   Briefcase,
@@ -39,20 +39,38 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
     return data;
   });
   const [listings, setListings] = useState<Listing[]>([]);
+  const [visibleCount, setVisibleCount] = useState(10);
+  const feed = useRef<HTMLElement>(null);
+  function selectTab(tab: TabType) {
+    setActiveTab(tab);
+    setVisibleCount(10);
+  }
+  function showMore() {
+    setVisibleCount(count => count + 10);
+    requestAnimationFrame(() => feed.current?.querySelectorAll('a')[visibleCount]?.focus());
+  }
   const { companies: dynamicCompanies, apartments: dynamicApartments, cars: dynamicCars } = examples;
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(dynamicCompanies[0] ?? null);
 
   useEffect(() => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
+    let controller: AbortController | undefined;
     async function load() {
-      const response = await fetch(`/api/districts/${district.id}/data`, { signal: controller.signal });
-      if (!response.ok) return;
-      const { listings } = await response.json();
-      if (!controller.signal.aborted && Array.isArray(listings)) setListings(listings.filter(isListing));
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
+      const timeout = setTimeout(() => request.abort(), 5000);
+      try {
+        const response = await fetch(`/api/districts/${district.id}/data`, { signal: request.signal });
+        if (!response.ok) return;
+        const { listings } = await response.json();
+        if (request.signal.aborted || !Array.isArray(listings)) return;
+        setListings(listings.filter(isListing));
+      } catch { /* Offline, retain only offers that have not expired. */ }
+      finally { clearTimeout(timeout); }
     }
-    load().catch(() => { /* Local examples stay available offline. */ }).finally(() => clearTimeout(timer));
-    return () => { controller.abort(); clearTimeout(timer); };
+    void load();
+    const timer = setInterval(load, 5 * 60_000);
+    return () => { controller?.abort(); clearInterval(timer); };
   }, [district.id]);
 
   // A tab can remain open beyond the provider's deadline or the cache lifetime.
@@ -153,7 +171,7 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
           <div>
             <select className="md:hidden h-11 w-[calc(100%-3rem)] bg-surface border border-rule rounded-lg px-3"
               aria-label={t('topics')} value={activeTab}
-              onChange={e => setActiveTab(e.target.value as typeof activeTab)}>
+              onChange={e => selectTab(e.target.value as typeof activeTab)}>
               {tabs.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
             </select>
             <p className="hidden md:block text-muted uppercase tracking-wider font-semibold text-xs mb-4">
@@ -168,7 +186,7 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                     key={tab.id}
                     id={`tab-btn-${tab.id}`}
                     aria-pressed={isActive}
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => selectTab(tab.id)}
                     className={`shrink-0 whitespace-nowrap md:whitespace-normal md:w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-all text-left cursor-pointer ${
                       isActive
                         ? 'bg-wash text-ink font-bold'
@@ -205,14 +223,15 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
 
             </div>
             {matches.length > 0 && (
-              <section className="feed">
+              <section className="feed" ref={feed}>
                 <h2>{kind === 'job' ? t('dubai_jobs') : kind === 'car' ? t('dealer_cars') : t('source_offers')}</h2>
-                {matches.map(item => (
+                {matches.slice(0, visibleCount).map(item => (
                   <a key={item.url} href={item.url} target="_blank" rel="noreferrer">
                     <span>
-                      <strong lang={item.kind === 'job' ? 'en' : undefined}>{item.title}</strong>
+                      <strong lang="en">{item.title}</strong>
                       <small>
                         {item.source}
+                        {item.vatIncluded !== undefined && <> · {t(item.vatIncluded ? 'vat_included' : 'vat_extra')}</>}
                         {item.updatedAt && <> · {t('updated')} {formatDate(item.updatedAt)}</>}
                         {' · '}{t('checked')} {formatDate(item.checkedAt)}
                       </small>
@@ -221,6 +240,11 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                     <ExternalLink size={16} />
                   </a>
                 ))}
+                {matches.length > visibleCount && (
+                  <button type="button" className="more-listings" onClick={showMore}>
+                    {t('show_more')} ({visibleCount} / {matches.length})
+                  </button>
+                )}
               </section>
             )}
             <p className="advisory">{kind ? t('examples') : t('modal_sourced')}</p>

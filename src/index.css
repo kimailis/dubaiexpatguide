@@ -114,7 +114,9 @@ dialog [class*="text-[8px]"], dialog [class*="text-[9px]"], dialog [class*="text
 dialog .text-xs { font-size: 14px; line-height: 1.5; }
 .feed { margin-bottom: 20px; }
 .feed a { color: var(--accent); border-bottom: 1px solid var(--rule); justify-content: space-between; padding: 14px 6px; font-size: 14px; }
-.feed a > span { min-width: 0; }
+.feed a > span { min-width: 0; overflow-wrap: anywhere; }
+.more-listings { padding: 10px 14px; margin-top: 12px; min-height: 44px; background: var(--wash); color: var(--accent); border-radius: 8px; font-size: 14px; }
+.more-listings:hover { text-decoration: underline; }
 .feed a > b { flex-shrink: 0; max-width: 42%; }
 .feed small { display: block; font-size: 12px; margin-top: 4px; }
 .advisory { font-size: 14px; color: var(--muted); margin-bottom: 22px; }

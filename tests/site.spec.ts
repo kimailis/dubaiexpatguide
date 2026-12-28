@@ -193,3 +193,51 @@ test('matching rentals and dealer links are separated from stale or misplaced of
     await expect(offer).toContainText('AED');
   }
 });
+
+test('long feeds keep focus on new results and show dealer tax information', async ({ page }) => {
+  const cars = Array.from({ length: 21 }, (_, index) => ({
+    kind: 'car', title: 'Vehicle ' + index, source: 'Dealer', checkedAt: Date.now(), priceAED: 30000 + index,
+    vatIncluded: index !== 0, url: 'https://dealer.example/cars/' + index,
+  }));
+  await page.route('**/api/districts/**', route => route.fulfill({ json: { listings: cars } }));
+  await page.goto('/#district/marina');
+  await page.locator('#tab-btn-cars').click();
+  const links = page.locator('dialog .feed a');
+  await expect(links).toHaveCount(10);
+  await expect(links.first()).toContainText('VAT extra');
+  const button = page.getByRole('button', { name: /Show more/ });
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(links).toHaveCount(20);
+  await expect(links.nth(10)).toBeFocused();
+  await button.click();
+  await expect(links).toHaveCount(21);
+  await expect(links.last()).toBeFocused();
+  await expect(links.last()).toContainText('VAT included');
+  await expect(button).toHaveCount(0);
+  await page.locator('#tab-btn-apartments').click();
+  await page.locator('#tab-btn-cars').click();
+  await expect(links).toHaveCount(10);
+});
+
+test('an open tab removes expired listings and receives fresh results without reopening', async ({ page }) => {
+  const start = new Date('2026-11-01T10:00:00Z');
+  await page.clock.install({ time: start });
+  let requests = 0;
+  await page.route('**/api/districts/**', route => {
+    requests++;
+    return route.fulfill({ json: { listings: [{
+      kind: 'job', source: 'Employer', title: 'Position ' + requests, checkedAt: start.getTime(),
+      expiresAt: start.getTime() + (requests === 1 ? 30_000 : 3600_000),
+      url: 'https://example.org/positions/' + requests,
+    }] } });
+  });
+  await page.goto('/#district/marina');
+  await page.locator('#tab-btn-companies').click();
+  const role = page.locator('dialog .feed a');
+  await expect(role).toContainText('Position 1');
+  await page.clock.fastForward(61_000);
+  await expect(role).toHaveCount(0);
+  await page.clock.fastForward(240_000);
+  await expect(role).toContainText('Position 2');
+});

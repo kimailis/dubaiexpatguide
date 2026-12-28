@@ -208,6 +208,9 @@
   "zoom_in": "Agrandir",
   "zoom_out": "Réduire",
   "updated": "Mis à jour le",
+  "show_more": "Voir plus",
+  "vat_included": "TVA incluse",
+  "vat_extra": "Hors TVA",
   "dealer_cars": "Annonces de concessionnaires",
   "sort_rent": "Trier par loyer croissant"
 }

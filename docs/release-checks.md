@@ -48,3 +48,25 @@ The local review for the market collector used the production build after revisi
 Chromium 156.0.8078.79, Firefox 162.0.1 and WebKit 27.2 were used for the cross-browser suite. The live sources were checked separately from the reproducible CI fixtures. A successful HTTP response or matching price does not establish that an offer remains available.
 
 **Still open** — Physical devices and on-screen keyboards, VoiceOver, TalkBack and NVDA, independent content and language review, operator mailbox access, redistribution permissions and hosting controls require separate verification. No public endpoint was deployed or assessed. A public release would also require validation of the real proxy, DNS and outbound firewall rules, TLS termination, rate limits, monitoring, log retention and tile service capacity.
+
+## Expanded listing checks
+
+Run `npm run build` then `npm run refresh:local` on a personal test machine with access to the providers. Check per-source logs for skipped detail requests, source failures and valid empty results. Keep the snapshot out of version control. Start `npm run start:local` after the worker exits.
+
+- Check `/api/health` for jobs, cars, district rentals and districts with current offers. Count a district only when a matching rental survives verification. Sample counts can change between runs.
+- For each district, compare every displayed destination with `/api/districts/{id}/data`, including links behind **Show more**. Count city-wide jobs and UAE cars once across districts. Exclude illustrative search links.
+- Check the employer name, title, date and application URL. Confirm the original vehicle price in AED and VAT disclosure where supplied. Confirm that rental rates are annual and the page names the selected neighbourhood. Discard expired, redirected, contradictory or unavailable detail pages.
+- Exercise keyboard activation of **Show more**, focus placement on the first new item, tab changes and the final batch in each browser. Check prices and long names in both themes. Leave a district open through expiry and a subsequent API refresh.
+- Before any redistribution, review each provider's current terms, permissions and robots policy. Local testing grants no publication rights.
+
+### Local results from 28 December 2026
+
+The expanded adapters were run in batches and their checked records combined in the private local snapshot. The production build returned 275 distinct listing URLs. These are point-in-time results, and inventory can change after a check.
+
+| Category | Verified in the local run |
+| --- | --- |
+| Jobs | 73 individual listings across six employers, including 56 from the new boards |
+| Cars | 42 vehicles, including 30 from AED 28,499 to AED 59,499 across the two added dealers |
+| Rentals | 160 annual offers across all 14 districts, including six in Dubai Internet City, four in Discovery Gardens and two in Al Quoz. Five unavailable Betterhomes destinations and one conflicting bedroom description from haus & haus were among the exclusions. |
+| Interface | Matched all 275 URLs in the mobile UI to the district API. Exercised 98 district panels, 70 employer controls, 32 guide topics and six footer dialogs. The live job, rental and vehicle views in Dubai Marina returned no axe violations in Chromium. |
+| Regression suite | Type checking, 20 unit tests, 46 browser checks, production build and npm audit passed locally. Playwright covered Chromium, Firefox and WebKit. Automated checks alone cannot certify WCAG conformance. |

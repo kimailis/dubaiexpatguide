@@ -17,13 +17,19 @@ npm run refresh:local
 npm run start:local
 ```
 
-Open [127.0.0.1:3000](http://127.0.0.1:3000) and choose a district. The locally built server listens on loopback. The refresh writes a private file in `.local/listings.json`, separate from `DB_FILE`. A running local server reads updates within a minute. Reopen a district to see the new data. Run the refresh again when needed. Keep one writer and leave automatic scheduling off for manual tests.
+Open [127.0.0.1:3000](http://127.0.0.1:3000) and choose a district. The local server binds to loopback and reads an owner-only snapshot in `.local/listings.json`. The snapshot is ignored by Git. The first crawl can take several minutes because the worker checks each destination and observes site-specific delays.
 
-- **Jobs & employers** shows Dubai-wide Greenhouse postings with employer update dates where available, sorted by most recent update. The check date records when the worker read the feed. Older jobs can still be open.
-- **Rentals** checks one [Betterhomes](https://www.bhomes.com/en/rent/apartment/uae/dubai) results page for each district. The listed annual amount, destination and district must agree with the structured data. An empty district can still have example rentals.
-- **Used cars** checks the available inventory page of [Al Ain Class Motors](https://www.alainclass.com/cars/). Vehicles come from one luxury dealer across the UAE. Prices are asking prices in AED. No dealer vehicle is assigned to a particular neighbourhood.
+`npm run start:local` can also start with an empty cache. It refreshes in the background when the cache is missing or the newest check is at least 12 hours old. After each run, the next check is scheduled 12 hours later, or one hour later after an incomplete refresh. The local schedule is independent of `ENABLE_DAILY_REFRESH`. Keep one writer. Stop the local server before a manual refresh. An open district checks the local API every five minutes and removes expired entries every minute and on focus.
 
-These local checks use fixed public pages, respect robots rules, and store only the fields needed for links and prices. Coverage is limited to the first results page. The worker does not follow pagination or fetch individual ads. Confirm availability with each provider. Obtain permission before redistributing third-party data. The standard server and refresh commands use a separate cache and omit the two local market sources.
+| Section | Sources and checks |
+| --- | --- |
+| Jobs & employers | Careem and Deliveroo on Greenhouse, plus Delivery Hero, Accor, AECOM and Ghobash Group on SmartRecruiters. Dubai jobs are sorted by the employer's latest update or release date. The worker verifies the job title at the application link. |
+| Rentals | [Betterhomes](https://www.bhomes.com/en/rent/apartment/uae/dubai) and [haus & haus](https://www.hausandhaus.com/) across all 14 districts, plus Betterhomes villas in Al Quoz and [fäm Properties](https://famproperties.com/properties-for-rent-in-discovery-gardens-dubai) in Discovery Gardens. Only annual AED rents with a matching district and detail page qualify. A district can have zero current offers. |
+| Used cars | [Carnab](https://carnab.com/uae-en/buy-used-cars/1) and [First Choice Cars in Sharjah](https://www.firstchoicecars.com/buy-used-cars-uae) supply used vehicles with asking prices up to AED 60,000. The worker checks the full price and stock status. First Choice VAT details appear where specified. [Al Ain Class Motors](https://www.alainclass.com/cars/) provides higher-priced options. Cars are UAE-wide and ordered by asking price. |
+
+Results are a sample. The worker checks up to 16 Betterhomes entries per page, shares one haus & haus residential sitemap across districts and checks up to three matching apartment links per district (eight for Dubai Internet City). It checks one fäm catalogue, one First Choice catalogue and the first three Carnab pages, with at most 24 eligible detail requests per catalogue source. It skips removed, redirected or mismatched offers. The built-in HTML adapters use fixed HTTPS hosts, provider-specific listing paths, robots rules, rate limits and bounded response sizes. No page scripts execute. Different providers can refresh concurrently. Confirm terms, fees and availability at the destination.
+
+**Local personal evaluation only.** The standard server and refresh commands omit the rental and vehicle adapters. [The haus & haus terms](https://www.hausandhaus.com/terms-and-conditions/) require written consent before commercial use. Confirm permissions with each provider before publishing or redistributing their information.
 
 ### Check and build
 
@@ -49,13 +55,13 @@ npm start
 
 Refresh is optional and makes external requests. If it fails, the server can still start using the built-in directory. The server listens on `0.0.0.0:$PORT`, defaulting to port 3000. Package `dist/`, `package.json` and `package-lock.json` with `npm ci --omit=dev` for runtime. Only `dist/client/` is public. Deploy each build as one immutable revision so existing clients can finish fetching their assets.
 
-- `GET /api/health` reports availability, district count and the latest check timestamp among cached offers. A null timestamp means the cache contains no offers. `activeListings` counts records within their expiry window. A recent timestamp from one source cannot confirm that all providers succeeded. Check the refresh exit code and per-source counts.
+- `GET /api/health` reports availability, district count and the latest check timestamp among cached offers. A null timestamp means the cache contains no offers. `activeListings` counts records within their expiry window. The `jobs`, `cars`, `districtRentals` and `districtsWithRentals` counts show current coverage. A recent timestamp from one source cannot confirm that all providers succeeded. Check the refresh exit code and per-source counts.
 - `GET /api/districts/difc/data` returns illustrative companies, apartments and cars plus a separate `listings` array for collected records. Unknown districts return 404. Query parameters cannot trigger a refresh.
 - Share a district or article using a link such as `/#district/marina` or `/#guide/employment`.
 
 ## Data collection
 
-[The collector](server/collector.ts) uses the public [Greenhouse Job Board API](https://developers.greenhouse.io/job-board.html) for Careem and Deliveroo. It matches Dubai in the location field and skips titles explicitly naming Abu Dhabi, Sharjah or Ajman. These are city-wide results. Each offer shows the provider, check date and direct link. A check date records when a feed was read. Confirm availability on the provider's site.
+[The collector](server/collector.ts) uses the public [Greenhouse Job Board API](https://developers.greenhouse.io/job-board.html) for Careem and Deliveroo and the [SmartRecruiters Posting API](https://developers.smartrecruiters.com/docs/posting-api) for four additional employers. It checks up to 50 Dubai roles per Greenhouse board. For each SmartRecruiters board it considers up to 50 posts, checks the employer, public visibility, city, country and posting ID, then verifies up to 15 recent openings. SmartRecruiters listings age out 30 days after release. This is a local freshness limit. Older Greenhouse jobs can remain if the employer still lists them and their application pages match. Jobs are city-wide. The check date records when the worker read the source.
 
 The application keeps historical examples separate from collected records. Static apartment and car links open marketplace searches. Photos are illustrative. The directory's rent estimates and pet ratings are editorial inputs, independent of the collector. The pet filter selects districts allowing pets with a score of at least four out of five.
 
@@ -86,7 +92,7 @@ A JSON partner feed returns an array like this one.
 - Supply a positive AED price and a direct HTTPS link on the same origin. Rental offers require `period` of `year`. Cars omit the period. Optional fields include `availability` and an ISO 8601 `validThrough` timestamp.
 - For approved HTML pages, `jsonld` reads embedded Schema.org `Car` or `Apartment` records with `name`, `url` and `offers`. Rentals require `offers.priceSpecification.unitCode` equal to `ANN`. The collector checks robots.txt, observes its crawl delay up to 30 seconds and skips pages with longer delays. A robots rule does not grant permission to republish content.
 - Partner configuration accepts one endpoint per origin, up to 20 extra origins. It follows no redirects or discovered links, executes no page scripts and caps response time and size. Keep configuration private. Direct connections check resolved IP addresses. With an HTTPS proxy, apply destination controls at the proxy. Restrict worker network access to approved destinations.
-- A successful empty JSON feed clears old results. A failed feed preserves previously collected results with their original timestamps. Offers expire at their stated deadline or after 48 hours. A partial failure produces a nonzero exit status. Check the per-source logs and retry failed runs after resolving the cause.
+- A successful empty JSON feed clears old results. A failed feed preserves previously collected results with their original timestamps. Offers expire at their stated deadline or after 48 hours. A failed source produces a nonzero exit status. Individual unavailable or mismatched detail pages are omitted from an otherwise successful source. Check the per-source logs and retry failed runs after resolving the cause.
 
 ### Schedule refreshes
 

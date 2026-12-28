@@ -208,6 +208,9 @@
   "zoom_in": "Vergrößern",
   "zoom_out": "Verkleinern",
   "updated": "Aktualisiert",
+  "show_more": "Mehr anzeigen",
+  "vat_included": "inkl. MwSt.",
+  "vat_extra": "zzgl. MwSt.",
   "dealer_cars": "Händlerangebote",
   "sort_rent": "Nach niedrigster Miete sortieren"
 }

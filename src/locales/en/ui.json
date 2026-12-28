@@ -168,6 +168,9 @@
   "zoom_in": "Zoom in",
   "zoom_out": "Zoom out",
   "updated": "Updated",
+  "show_more": "Show more",
+  "vat_included": "VAT included",
+  "vat_extra": "VAT extra",
   "dealer_cars": "Dealer listings",
   "sort_rent": "Sort by lowest rent"
 }
