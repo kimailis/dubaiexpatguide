@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { Parser } from 'htmlparser2';
 import robotsParser from 'robots-parser';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -17,6 +18,13 @@ export function sources(config: string | undefined, districts: ReadonlyMap<strin
   const origins = new Set<string>();
   for (const item of extra) {
     const url = new URL(item.url);
+    // Only operator-configured, public DNS origins. Restrict resolved network
+    // destinations at the worker's egress boundary as well.
+    const host = url.hostname.replace(/\.$/, '');
+    if (!host.includes('.') || isIP(host) || host.startsWith('[') ||
+        /\.(localhost|local|internal|home|lan)$/i.test(host)) {
+      throw new Error('Listing sources require public DNS names.');
+    }
     if (item.board !== undefined || !validText(item.name) || !districts.has(item.district)
       || !['car', 'apartment'].includes(item.kind) || !['json', 'jsonld'].includes(item.format)
       || url.protocol !== 'https:' || url.username || url.password || url.port || origins.has(url.origin)) {
@@ -28,7 +36,7 @@ export function sources(config: string | undefined, districts: ReadonlyMap<strin
 }
 
 const agent = 'DubaiExpatGuideBot';
-const validText = (s: unknown): s is string => typeof s === 'string' && !!s.trim() && s.length <= 240;
+export const validText = (s: unknown): s is string => typeof s === 'string' && !!s.trim() && s.length <= 240;
 
 async function download(url: string, robots = false) {
   const response = await fetch(url, {
@@ -36,8 +44,11 @@ async function download(url: string, robots = false) {
     signal: AbortSignal.timeout(12000),
     headers: { 'User-Agent': agent + '/1.0' },
   });
-  if (robots && response.status === 404) return '';
-  if (response.status !== 200 || !response.body) throw new Error('HTTP ' + response.status);
+  if (response.status !== 200 || !response.body) {
+    await response.body?.cancel();
+    if (robots && response.status === 404) return '';
+    throw new Error('HTTP ' + response.status);
+  }
   let size = 0;
   const chunks: Uint8Array[] = [];
   for await (const chunk of response.body) {

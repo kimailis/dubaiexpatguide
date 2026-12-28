@@ -90,3 +90,23 @@ test('every mapped district has offline examples with external HTTPS links', () 
     for (const row of [...apartments, ...cars]) assert.match(row.link, /^https:\/\//);
   }
 });
+
+test('partner configuration requires public HTTPS hostnames', () => {
+  for (const url of ['http://agency.example', 'https://localhost', 'https://127.0.0.1', 'https://agency.internal']) {
+    assert.throws(() => sources(JSON.stringify([{ ...property, url }]), districts));
+  }
+  assert.deepEqual(sources(JSON.stringify([property]), districts).at(-1), property);
+});
+
+test('snapshot returns only known fields from matching sources with valid dates', async t => {
+  const dir = await mkdtemp(join(process.cwd(), 'test-results-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const file = join(dir, 'snapshot.json');
+  const [row] = parseListings(jobs, JSON.stringify({ jobs: [job] }));
+  await writeFile(file, JSON.stringify({ listings: [
+    { ...row, extra: 'internal' }, { ...row, kind: 'car' }, { ...row, checkedAt: Date.now() + 60000 },
+    { ...row, source: 'Other' }, { ...row, title: '' }, { ...row, url: 'https://other.example/' },
+    { ...row, expiresAt: 'unknown' },
+  ] }));
+  assert.deepEqual(await readSnapshot(file, [jobs]), [row]);
+});

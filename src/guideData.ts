@@ -949,12 +949,12 @@ export const EXPAT_GUIDES: GuideArticle[] = [
               {
                 title: 'Dubai Gold Souk',
                 description: 'Hundreds of retailers selling vast quantities of gold. Gold pricing is strict and government-regulated, but you negotiate the "making charge".',
-                link: { text: 'Info', url: '#gold' }
+                link: { text: 'Info', url: 'https://www.visitdubai.com/en/places-to-visit/the-gold-souk' }
               },
               {
                 title: 'Spice Souk',
                 description: 'Next to the Gold Souk, offering frankincense, saffron, dates, and huge sacks of spices. Haggling is mandatory.',
-                link: { text: 'Info', url: '#spice' }
+                link: { text: 'Info', url: 'https://www.visitdubai.com/en/places-to-visit/the-spice-souk' }
               },
               {
                 title: 'Souk Madinat Jumeirah',

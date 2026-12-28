@@ -13,12 +13,12 @@ npm ci
 npm run lint
 npm test
 npm run build
-npx playwright install chromium
+npx playwright install --with-deps chromium firefox webkit
 npm run test:browser
 npm audit --audit-level=high
 ```
 
-Set `CHROMIUM_PATH` to use an existing Chromium installation. Tests use local fixtures and a separate server on port 3299. The browser suite exercises keyboard navigation, mobile layouts, themes, language switching, map filters, unavailable feeds and production routing.
+The tests start the production server on port 3299 and use local fixtures. Set `CHROMIUM_PATH` or `WEBKIT_PATH` for an existing compatible executable. GitHub Actions runs all three browser engines, Chromium accessibility checks and a dependency audit. See the [release checklist](docs/release-checks.md) for coverage and required manual review.
 
 ### Serve a production build
 
@@ -82,7 +82,7 @@ For Cloud Run, schedule a single Cloud Run Job with Cloud Scheduler and keep the
 1. Review rents, community statistics, pet regulations, immigration guidance and translations with local subject experts. Record the source and review date for each factual claim. The project contains illustrative content, including employer and salary examples. Tax and legal panels point to official authorities.
 2. Verify source permissions, the contact mailbox and privacy disclosures against the actual hosting and logging setup. Confirm commercial rights before displaying partner data.
 3. Confirm expected traffic fits the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/). For a traffic spike or guaranteed availability, arrange a tile service with appropriate capacity and update both the map URL and server content security policy. Preserve attribution.
-4. Exercise refresh, cold start, health monitoring and rollback in staging. Test on physical iOS and Android devices. The local browser suite uses Chromium viewport emulation.
+4. Exercise refresh, cold start, health monitoring and rollback in staging. Test on physical iOS and Android devices. The browser suite simulates viewport sizes in Chromium, Firefox and WebKit.
 5. For organic search, publish distinct server-rendered pages with canonical URLs, localized metadata and a sitemap. The current hash links are convenient for sharing but provide limited per-article indexing.
 
 ## Editorial workflow

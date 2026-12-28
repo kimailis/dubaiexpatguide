@@ -1,0 +1,102 @@
+import { AxeBuilder } from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+const topics = ['overview', 'tax', 'companies', 'apartments', 'cars', 'pets', 'demographics'];
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route(/^https:/, route => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
+  }));
+});
+
+for (const [width, colorScheme] of [[1280, 'light'], [320, 'dark']] as const) {
+  test('WCAG 2.2 A and AA automated checks at ' + width, async ({ page }) => {
+    test.setTimeout(180000);
+    await page.setViewportSize({ width, height: 840 });
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/');
+    const scan = (name: string) => test.step(name, async () => {
+      await page.evaluate(() => document.fonts.ready);
+      // Wait until the dialog and the selected topic finish fading in.
+      await expect.poll(() => page.evaluate(() =>
+        [...document.querySelectorAll('dialog [style*="opacity"]')].every(el => getComputedStyle(el).opacity === '1')
+      )).toBe(true);
+      // The tile fixture is blank. Axe cannot calculate Leaflet’s plus-lighter blend mode.
+      await page.locator('.leaflet-tile').evaluateAll(tiles => {
+        for (const tile of tiles) (tile as HTMLElement).style.mixBlendMode = 'normal';
+      });
+      const { violations, incomplete } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect.soft(incomplete.filter(rule => rule.error).map(rule => rule.id), name).toEqual([]);
+      expect.soft(violations.map(v => [v.id, v.nodes.map(n => [n.target, n.failureSummary])]), name).toEqual([]);
+    });
+
+    const marina = page.locator('#district-card-marina');
+    await expect(marina).toBeVisible();
+    if (width === 1280) await expect(page.locator('.district-pin')).toHaveCount(14);
+    await scan('Directory');
+    if (width === 320) {
+      await page.locator('.switch-view').click();
+      await expect(page.locator('.district-pin')).toHaveCount(14);
+      await scan('Mobile map');
+      await page.locator('.switch-view').click();
+    }
+    await marina.click();
+    const region = page.locator('dialog [role=region]');
+    await expect(region).toBeVisible();
+    for (const topic of topics) {
+      if (width === 320) await page.locator('dialog select').selectOption(topic);
+      else await page.locator('#tab-btn-' + topic).click();
+      await scan(topic);
+    }
+    await page.keyboard.press('Escape');
+    await page.locator('a[href="#guide/employment"]').click();
+    await expect(region).toBeVisible();
+    await scan('Employment guide');
+    await page.keyboard.press('Escape');
+    const links = page.locator('footer button');
+    await expect(links).toHaveCount(6);
+    for (const button of await links.all()) {
+      const name = await button.innerText();
+      await button.click();
+      await expect(region).toBeVisible();
+      await scan(name);
+      await page.keyboard.press('Escape');
+    }
+  });
+}
+
+test('reflow with custom text spacing in all languages at 320 CSS pixels', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await page.route('**/spacing.css', route => route.fulfill({ contentType: 'text/css', body:
+    '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important } p { margin-bottom: 2em !important }',
+  }));
+  await page.addStyleTag({ url: '/spacing.css' });
+  const check = async (name: string) => {
+    await page.evaluate(() => document.fonts.ready);
+    const overflow = await page.evaluate(() =>
+      [...document.querySelectorAll('body, dialog, dialog [role=region], .filters, .masthead, .articles')]
+        .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => [el.tagName, el.className]));
+    expect.soft(overflow, name).toEqual([]);
+  };
+  for (const lang of ['en', 'fr', 'es', 'de', 'ru']) {
+    await page.locator('.language select').selectOption(lang);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    await check(lang);
+    await page.locator('#district-card-marina').click();
+    for (const topic of topics) {
+      await page.locator('dialog select').selectOption(topic);
+      await check(lang + ' ' + topic);
+    }
+    await page.keyboard.press('Escape');
+    for (const article of await page.locator('.articles a').all()) {
+      await article.click();
+      await expect(page.locator('dialog h1')).toBeVisible();
+      await check(lang + ' ' + await article.innerText());
+      await page.keyboard.press('Escape');
+    }
+  }
+});

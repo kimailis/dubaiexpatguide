@@ -13,7 +13,7 @@ test('production routes isolate the server and return meaningful status codes', 
 
 test.beforeEach(async ({ page }) => {
   // CI must work without external map or image requests.
-  await page.route('https://**', route => route.abort());
+  await page.route(/^https:/, route => route.abort());
 });
 
 test('search, rent ceiling, map and keyboard navigation stay in sync', async ({ page }) => {
@@ -80,7 +80,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
 }
 
 test('only sourced offers show a provider and check date', async ({ page }) => {
-  await page.route('**/api/districts/**', route => route.fulfill({ json: { listings: [{
+  await page.route('**/api/districts/**', route => route.fulfill({ json: { listings: [null, { kind: 'job', title: 'Incomplete' }, {
     kind: 'job', title: 'Demo role', source: 'Example board', checkedAt: Date.now(),
     url: 'https://example.org/role',
   }] } }));
@@ -91,4 +91,57 @@ test('only sourced offers show a provider and check date', async ({ page }) => {
   await expect(page.locator('.advisory')).toContainText('illustrative');
   await page.locator('#tab-btn-apartments').click();
   await expect(page.locator('.feed')).toHaveCount(0);
+});
+
+test('production responses restrict content, permissions and request methods', async ({ request }) => {
+  for (const path of ['/', '/api/health', '/api/districts/difc/data', '/api/missing']) {
+    const headers = (await request.get(path)).headers();
+    const directives = headers['content-security-policy'].split(';');
+    expect(directives).toEqual(expect.arrayContaining([
+      "base-uri 'none'", "object-src 'none'", "frame-ancestors 'self'", "form-action 'none'",
+      "script-src 'self'", "script-src-attr 'none'", "style-src 'self'", "connect-src 'self'",
+    ]));
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['permissions-policy']).toContain('geolocation=()');
+    expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(headers['strict-transport-security']).toContain('max-age=31536000');
+    expect(headers['x-powered-by']).toBeUndefined();
+  }
+  expect((await request.head('/')).status()).toBe(200);
+  const response = await request.post('/api/health');
+  expect(response.status()).toBe(405);
+  expect(response.headers().allow).toBe('GET, HEAD');
+});
+
+test('skip link, map keyboard controls, dialog scrolling and focus restoration', async ({ page }) => {
+  const blocked: string[] = [];
+  await page.exposeFunction('reportBlocked', (directive: string) => blocked.push(directive));
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', e => (window as any).reportBlocked(e.effectiveDirective));
+  });
+  await page.goto('/');
+  await page.locator('.skip-link').press('Enter');
+  await expect(page.locator('main')).toBeFocused();
+  const marker = page.locator('.district-pin').filter({ has: page.locator('[data-district="marina"]') });
+  await expect(marker).toHaveAccessibleName(/Marina/);
+  await marker.focus();
+  await expect(page.locator('.map-summary')).toContainText('Marina');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.map-summary')).toHaveCount(0);
+  await marker.press('Space');
+  const panel = page.locator('dialog [role=region]');
+  await expect(panel).toBeVisible();
+  await page.locator('#tab-btn-companies').press('Enter');
+  await expect.poll(() => panel.evaluate(e => e.scrollHeight - e.clientHeight)).toBeGreaterThan(0);
+  await panel.press('PageDown');
+  await expect.poll(() => panel.evaluate(e => e.scrollTop)).toBeGreaterThan(0);
+  const employer = page.locator('dialog [aria-expanded]').first();
+  await expect(employer).toHaveAttribute('aria-expanded', 'true');
+  await employer.press('Enter');
+  await expect(employer).toHaveAttribute('aria-expanded', 'false');
+  await employer.press('Enter');
+  await expect(employer).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(marker).toBeFocused();
+  expect(blocked).toEqual([]);
 });

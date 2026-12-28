@@ -1,4 +1,4 @@
-import type { Listing } from '../listings';
+import { isListing, type Listing } from '../listings';
 import Modal from './Modal';
 import React, { useState } from 'react';
 import type { District, Company } from '../types';
@@ -49,7 +49,7 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
       const response = await fetch(`/api/districts/${district.id}/data`, { signal: controller.signal });
       if (!response.ok) return;
       const { listings } = await response.json();
-      if (!controller.signal.aborted && Array.isArray(listings)) setListings(listings);
+      if (!controller.signal.aborted && Array.isArray(listings)) setListings(listings.filter(isListing));
     }
     load().catch(() => { /* Local examples stay available offline. */ }).finally(() => clearTimeout(timer));
     return () => { controller.abort(); clearTimeout(timer); };
@@ -172,14 +172,16 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
 
         </div>
 
-        <div key={activeTab} className="min-w-0 flex-grow p-4 sm:p-7 md:p-8 overflow-y-auto flex flex-col justify-between">
+        <div key={activeTab} tabIndex={0} role="region"
+          aria-label={tabs.find(tab => tab.id === activeTab)?.label}
+          className="min-w-0 flex-grow p-4 sm:p-7 md:p-8 overflow-y-auto flex flex-col justify-between">
           <div className="mb-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-5">
               <div>
 
                 <h1 className="pr-7 flex-wrap font-serif text-2xl sm:text-3.5xl font-extrabold text-ink tracking-tight leading-tight flex items-center gap-2">
                   {district.name}
-                  <span className="text-lg font-normal text-muted italic font-serif">
+                  <span lang="ar" dir="rtl" className="text-lg font-normal text-muted italic font-serif">
                     ({district.arabicName})
                   </span>
                 </h1>
@@ -219,7 +221,7 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                   className="space-y-5"
                 >
                   <p className="text-base leading-relaxed">{district.description}</p>
-                  <h3 className="font-serif text-2xl font-semibold">{t('modal_sights')}</h3>
+                  <h2 className="font-serif text-2xl font-semibold">{t('modal_sights')}</h2>
                   <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {district.majorAttractions.map(place => (
                       <li key={place} className="flex items-center gap-2 text-sm">
@@ -242,9 +244,9 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                 >
                   <p>{t('tax_note')}</p>
                   <div className="feed">
-                    <a href="https://tax.gov.ae/" target="_blank" rel="noreferrer">UAE Federal Tax Authority <ExternalLink size={16} /></a>
-                    <a href="https://u.ae/" target="_blank" rel="noreferrer">UAE Government Portal <ExternalLink size={16} /></a>
-                    <a href="https://dubailand.gov.ae/" target="_blank" rel="noreferrer">Dubai Land Department <ExternalLink size={16} /></a>
+                    <a lang="en" href="https://tax.gov.ae/" target="_blank" rel="noreferrer">UAE Federal Tax Authority <ExternalLink size={16} /></a>
+                    <a lang="en" href="https://u.ae/" target="_blank" rel="noreferrer">UAE Government Portal <ExternalLink size={16} /></a>
+                    <a lang="en" href="https://dubailand.gov.ae/" target="_blank" rel="noreferrer">Dubai Land Department <ExternalLink size={16} /></a>
                   </div>
                 </motion.div>
               )}
@@ -266,6 +268,7 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                       return (
                         <div key={comp.name} className="border border-rule rounded-xl overflow-hidden bg-surface">
                           <button
+                            aria-expanded={isSelected}
                             id={`comp-tab-${comp.name.replace(/\s+/g, '-')}`}
                             onClick={() => setSelectedCompany(isSelected ? null : comp)}
                             className={`w-full px-4 py-3.5 flex justify-between items-center text-left transition-colors cursor-pointer ${
@@ -316,7 +319,7 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         id={`career-btn-${comp.name.replace(/\s+/g, '-')}`}
-                                        className="bg-accent hover:bg-accent text-paper font-serif font-bold text-xs px-4 py-2 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                                        className="max-w-full bg-accent hover:bg-accent text-paper font-serif font-bold text-xs px-4 py-2 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                                         referrerPolicy="no-referrer"
                                       >
                                         <span>{t('modal_ent_portal', 'Enterprise Portal')}</span>
@@ -343,9 +346,9 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                                           <div>
                                             <div className="flex items-center gap-1.5">
                                               <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
-                                              <h4 className="text-xs font-bold text-ink">
+                                              <h3 className="text-xs font-bold text-ink">
                                                 {post.title}
-                                              </h4>
+                                              </h3>
                                             </div>
                                             <div className="flex gap-4 text-[9px] font-mono text-muted mt-1 pl-3">
                                               <span>{t('modal_division', 'Division:')} {post.department}</span>
@@ -399,9 +402,9 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                 >
                   {/* Rent comparative metrics meter */}
                   <div className="bg-paper p-4.5 rounded-xl border border-rule">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-accent font-mono mb-3.5 flex items-center gap-2">
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-accent font-mono mb-3.5 flex items-center gap-2">
                       <TrendingUp className="w-4 h-4 text-accent" /> {t('modal_annual_avg', 'Annual Average Rental Estimates Benchmark')}
-                    </h3>
+                    </h2>
                     <div className="space-y-3">
                       {[
                         { k: 'studio', label: t('modal_studio', 'Studio Apartment'), raw: district.avgRent.studio },
@@ -433,9 +436,9 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
 
                   {/* Specimen properties list */}
                   <div>
-                    <h3 className="text-[10px] font-mono text-muted tracking-wider uppercase mb-3">
+                    <h2 className="text-[10px] font-mono text-muted tracking-wider uppercase mb-3">
                       {t('modal_curated_live')}
-                    </h3>
+                    </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                       {dynamicApartments.map((apt) => (
                         <div
@@ -445,7 +448,7 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                           <div className="relative h-32 bg-paper overflow-hidden">
                             <img
                               src={apt.image}
-                              alt={apt.title}
+                              alt=""
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                               referrerPolicy="no-referrer"
                               loading="lazy"
@@ -458,10 +461,10 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
 
                           <div className="p-3.5 flex-grow flex flex-col justify-between gap-3">
                             <div>
-                              <h4 className="text-xs font-bold text-ink line-clamp-1">
+                              <h3 className="text-xs font-bold text-ink">
                                 {apt.title}
-                              </h4>
-                              <p className="text-[10px] text-muted mt-1 line-clamp-2 leading-relaxed">
+                              </h3>
+                              <p className="text-[10px] text-muted mt-1 leading-relaxed">
                                 {apt.locationDetails}
                               </p>
                               <div className="flex gap-3 text-[9px] font-mono text-muted mt-2">
@@ -484,6 +487,7 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                                 href={apt.link}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                aria-label={t('modal_browse') + ' ' + apt.title}
                                 id={`apt-link-${apt.id}`}
                                 className="text-accent hover:text-accent flex items-center gap-1 text-[10px] font-bold font-serif tracking-wide cursor-pointer"
                                 referrerPolicy="no-referrer"
@@ -510,9 +514,9 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                   transition={{ duration: 0.15 }}
                   className="space-y-4"
                 >
-                  <h3 className="text-[10px] font-mono text-muted tracking-wider uppercase mb-3">
+                  <h2 className="text-[10px] font-mono text-muted tracking-wider uppercase mb-3">
                     {t('modal_curated_cars')}
-                  </h3>
+                  </h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     {dynamicCars.map((car) => (
                       <div
@@ -522,7 +526,7 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                         <div className="relative h-32 bg-paper overflow-hidden">
                           <img
                             src={car.image}
-                            alt={car.title}
+                            alt=""
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                             referrerPolicy="no-referrer"
                             loading="lazy"
@@ -535,10 +539,10 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
 
                         <div className="p-3.5 flex-grow flex flex-col justify-between gap-3">
                           <div>
-                            <h4 className="text-xs font-bold text-ink line-clamp-1">
+                            <h3 className="text-xs font-bold text-ink">
                               {car.title}
-                            </h4>
-                            <p className="text-[10px] text-muted mt-1 line-clamp-2 leading-relaxed">
+                            </h3>
+                            <p className="text-[10px] text-muted mt-1 leading-relaxed">
                               {car.location}
                             </p>
                             <div className="flex gap-3 text-[9px] font-mono text-muted mt-2">
@@ -583,23 +587,20 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     {/* General suitability score */}
                     <div className="space-y-4">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-accent font-mono">
+                      <h2 className="text-xs font-semibold uppercase tracking-wider text-accent font-mono">
                         {t('modal_pet_friend', 'Pet Friendliness Profile')}
-                      </h3>
+                      </h2>
                       <div className="bg-paper p-5 rounded-xl border border-rule space-y-3.5">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-ink">{t('modal_suitability', 'Suitability Rating:')}</span>
-                          <div className="flex gap-0.5 text-xs">
+                          <span className="sr-only">{district.petSituation.friendlyRating} / 5</span>
+                          <div aria-hidden="true" className="flex gap-0.5 text-xs">
                             {Array.from({ length: 5 }).map((_, i) => (
                               <span
                                 key={i}
-                                className={
-                                  i < district.petSituation.friendlyRating
-                                    ? 'text-accent text-sm'
-                                    : 'text-rule text-sm'
-                                }
+                                className="text-accent text-sm"
                               >
-                                ★
+                                {i < district.petSituation.friendlyRating ? '★' : '☆'}
                               </span>
                             ))}
                           </div>
@@ -617,7 +618,7 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                           <div className="space-y-1.5 text-xs text-ink">
                             {district.petSituation.bestParks.map((park, i) => (
                               <div key={i} className="flex items-center gap-1.5">
-                                <span className="w-1 h-3 bg-accent rounded-full inline-block"></span>
+                                <span className="size-1.5 bg-accent rounded-full inline-block"></span>
                                 <span className="font-semibold">{park}</span>
                               </div>
                             ))}
@@ -628,9 +629,9 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
 
                     {/* Fines and specific rules lists */}
                     <div className="space-y-4">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-accent font-mono">
+                      <h2 className="text-xs font-semibold uppercase tracking-wider text-accent font-mono">
                         {t('modal_pet_reg')}
-                      </h3>
+                      </h2>
                       <div className="space-y-2">
                         {district.petSituation.rules.map((rule, idx) => (
                           <div
@@ -663,9 +664,9 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
                     <div className="space-y-6">
 
                       <div className="py-3">
-                        <h3 className="text-sm font-bold font-serif text-ink mb-2 flex items-center gap-2">
+                        <h2 className="text-sm font-bold font-serif text-ink mb-2 flex items-center gap-2">
                           <Users className="w-4 h-4 text-accent" /> {t('modal_socio_eco', 'Socio-Economic Demographics')}
-                        </h3>
+                        </h2>
                         <p className="text-xs text-muted leading-relaxed italic mb-4">
                           "{district.demographics.description}"
                         </p>
@@ -689,9 +690,9 @@ export default function DistrictModal({ district, onClose }: DistrictModalProps)
 
                     {/* Right Column: Key Statistics List */}
                     <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-accent font-mono mb-4">
+                      <h2 className="text-xs font-semibold uppercase tracking-wider text-accent font-mono mb-4">
                         {t('modal_est_pop', 'Estimated Population Distribution')}
-                      </h3>
+                      </h2>
                       <div className="bg-surface border border-rule rounded-xl p-5 space-y-4">
                         {district.demographics.stats.map((stat, idx) => (
                           <div key={idx} className="relative">

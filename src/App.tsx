@@ -38,13 +38,20 @@ const iconMap: Record<string, React.ReactNode> = {
 export default function App() {
   const { t, i18n } = useTranslation();
   const [hoveredDistrict, setHoveredDistrict] = useState<District | null>(null);
+  React.useEffect(() => {
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setHoveredDistrict(null);
+    };
+    document.addEventListener('keydown', dismiss);
+    return () => document.removeEventListener('keydown', dismiss);
+  }, []);
   const [route, setRoute] = useState(location.hash);
   React.useEffect(() => {
     const followLink = () => setRoute(location.hash);
     window.addEventListener('hashchange', followLink);
     return () => window.removeEventListener('hashchange', followLink);
   }, []);
-  const openDistrict = (d: District) => { location.hash = 'district/' + d.id; };
+  const openDistrict = React.useCallback((d: District) => { location.hash = 'district/' + d.id; }, []);
   const closeDetails = () => {
     history.replaceState(null, '', location.pathname + location.search);
     setRoute('');
@@ -101,9 +108,10 @@ export default function App() {
 
   return (
     <div className="shell">
+      <a href="#main" className="skip-link">{t('skip')}</a>
       <header className="masthead">
         <div className="wrap">
-          <a href="#" className="brand" aria-label="Dubai Expat Guide">
+          <a href="#" lang="en" className="brand" aria-label="Dubai Expat Guide">
             <svg viewBox="0 0 40 44" width="36" height="40" aria-hidden="true">
               <path fill="currentColor" d="M2 42V19a18 18 0 0136 0v23z" />
               <circle cx="20" cy="17" r="8" fill="var(--sun)" />
@@ -114,15 +122,16 @@ export default function App() {
           <a href="#guides" aria-label={t('guides')} className="guide-jump"><BookOpen size={18} /> <span>{t('guides')}</span></a>
           <label className="language">
             <Globe2 size={17} /><span>{i18n.language.toUpperCase()}</span><ChevronDown size={13} />
-            <select aria-label={t('language')} disabled={changing} value={i18n.language}
+            <select aria-label={`${i18n.language.toUpperCase()} · ${t('language')}`} aria-busy={changing} value={i18n.language}
               onChange={async e => {
+                if (changing) return;
                 setChanging(true);
                 setLanguageError(false);
                 try { await switchLanguage(e.target.value); }
                 catch { setLanguageError(true); }
                 finally { setChanging(false); }
               }}>
-              {Object.entries(languages).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              {Object.entries(languages).map(([id, name]) => <option key={id} lang={id} value={id}>{name}</option>)}
             </select>
           </label>
           <button className="theme-toggle" onClick={toggleTheme} aria-label={t(dark ? 'light' : 'dark')}>
@@ -131,7 +140,7 @@ export default function App() {
         </div>
       </header>
       {languageError && <p role="alert">{t('load_error')}</p>}
-      <main className="wrap">
+      <main id="main" tabIndex={-1} className="wrap">
         <section className="intro">
           <div>
             <h1>{t('headline')}</h1>
@@ -147,20 +156,20 @@ export default function App() {
             </label>
             <label className="budget">
               <Wallet size={18} />
-              <select aria-label={t('budget')} value={budget} onChange={e => setBudget(e.target.value)}>
+              <select aria-label={t('any') + ' · ' + t('budget')} value={budget} onChange={e => setBudget(e.target.value)}>
                 <option value="">{t('any')}</option>
                 {[55000, 70000, 90000, 110000, 130000].map(price =>
                   <option key={price} value={price}>≤ {price.toLocaleString(i18n.language)} AED</option>)}
               </select>
             </label>
-            <button title={t('map_pet_friendly') + ' ≥ 4/5'} className="pets" aria-pressed={pets} onClick={() => setPets(!pets)}>
+            <button aria-label={t('map_pet_friendly') + ' ≥ 4/5'} className="pets" aria-pressed={pets} onClick={() => setPets(!pets)}>
               <PawPrint size={18}/> {t('map_pet_friendly')} {pets && <Check size={16}/>}
             </button>
-            <button aria-label={t(showMap ? 'list' : 'map_view')} className="switch-view" aria-pressed={showMap} onClick={() => setShowMap(!showMap)}>
+            <button aria-label={t(showMap ? 'list' : 'map_view')} className="switch-view" onClick={() => setShowMap(!showMap)}>
               {showMap ? <List size={18}/> : <MapIcon size={18}/>} <span>{t(showMap ? 'list' : 'map_view')}</span>
             </button>
           </div>
-          <div className="explorer" data-map={showMap}>
+          <div className="explorer" data-map={showMap} onMouseLeave={() => setHoveredDistrict(null)}>
             <div className="directory">
               <div className="result-heading">
                 <span role="status">{t('verified', { count: displayed.length })}</span>
@@ -174,7 +183,7 @@ export default function App() {
                 {displayed.map(dist => (
                   <a key={dist.id} href={`#district/${dist.id}`} id={`district-card-${dist.id}`}
                     className={hoveredDistrict?.id === dist.id ? 'highlight' : ''}
-                    onMouseEnter={() => setHoveredDistrict(dist)} onMouseLeave={() => setHoveredDistrict(null)}
+                    onMouseEnter={() => setHoveredDistrict(dist)}
                     onFocus={() => setHoveredDistrict(dist)} onBlur={() => setHoveredDistrict(null)}>
                     <div>
                       <h2>{dist.name}</h2>
@@ -195,7 +204,7 @@ export default function App() {
             </div>
           </div>
         </section>
-        <section id="guides">
+        <section id="guides" tabIndex={-1}>
           <h2>{t('app_essential_guides')}</h2>
           <div className="articles">
             {translatedGuidesData.map(guide => (

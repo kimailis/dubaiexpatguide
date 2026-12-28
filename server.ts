@@ -27,12 +27,26 @@ async function startServer() {
       directives: {
         imgSrc: ["'self'", 'data:', 'https://tile.openstreetmap.org', 'https://images.unsplash.com',
           'https://picsum.photos', 'https://fastly.picsum.photos'],
-        styleSrc: ["'self'", "'unsafe-inline'"],
+        baseUri: ["'none'"],
+        connectSrc: ["'self'"],
+        formAction: ["'none'"],
+        frameSrc: ["'none'"],
+        styleSrc: ["'self'"],
+        // Leaflet sets per-element coordinates, and Motion animates element styles.
+        styleSrcAttr: ["'unsafe-inline'"],
         fontSrc: ["'self'"],
         upgradeInsecureRequests: null,
       },
     },
   }));
+  app.use((req, res, next) => {
+    res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    if (!isDev && !['GET', 'HEAD'].includes(req.method)) {
+      res.set('Allow', 'GET, HEAD').status(405).json({ error: 'Method not allowed' });
+      return;
+    }
+    next();
+  });
   app.use(compression());
 
   // No generation or disk I/O on the public request path.
@@ -68,7 +82,7 @@ async function startServer() {
   } else {
     const client = path.resolve('dist/client');
     app.use('/assets', express.static(path.join(client, 'assets'), { immutable: true, maxAge: '1y' }));
-    app.use(express.static(client, { index: false, redirect: false }));
+    app.use(express.static(client, { index: false, redirect: false, dotfiles: 'ignore' }));
     app.get('/', (_req, res) => res.sendFile(path.join(client, 'index.html')));
     app.use((_req, res) => res.status(404).type('text').send('Not found'));
   }

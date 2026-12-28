@@ -115,7 +115,9 @@ export default function GuideModal({ guide, onClose }: GuideModalProps) {
 
         </div>
 
-        <div key={activeTab} className="min-w-0 flex-grow p-4 sm:p-7 md:p-8 overflow-y-auto flex flex-col justify-between bg-surface">
+        <div key={activeTab} tabIndex={0} role="region"
+          aria-label={guide.tabs.find(tab => tab.id === activeTab)?.label}
+          className="min-w-0 flex-grow p-4 sm:p-7 md:p-8 overflow-y-auto flex flex-col justify-between bg-surface">
           <div className="mb-6">
             <div className="flex flex-col sm:flex-row justify-between gap-4 pb-5 mb-5 items-start sm:items-center pr-8">
               <div>
@@ -150,7 +152,7 @@ export default function GuideModal({ guide, onClose }: GuideModalProps) {
                             loading="lazy"
                             onError={event => { event.currentTarget.parentElement!.hidden = true; }}
                             src={section.imageUrl}
-                            alt={section.heading}
+                            alt=""
                             className="w-full h-full object-cover"
                             referrerPolicy="no-referrer"
                           />
@@ -158,9 +160,9 @@ export default function GuideModal({ guide, onClose }: GuideModalProps) {
                       )}
 
                       <div className="pb-6">
-                        <h3 className="font-serif font-bold text-2xl text-ink mb-3">
+                        <h2 className="font-serif font-bold text-2xl text-ink mb-3">
                           {section.heading}
-                        </h3>
+                        </h2>
 
                         <p className="text-sm text-muted leading-relaxed mb-4">
                           {section.content}
@@ -177,6 +179,7 @@ export default function GuideModal({ guide, onClose }: GuideModalProps) {
                             {section.link && (
                               <a
                                 href={section.link.url}
+                                aria-label={section.link.text + ' · ' + section.heading}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="flex items-center gap-1.5 text-sm text-accent underline underline-offset-4 py-1.5"
@@ -204,12 +207,13 @@ export default function GuideModal({ guide, onClose }: GuideModalProps) {
                             {section.listItems.map((item, iIdx) => (
                               <div key={iIdx} className=" flex flex-col justify-between group">
                                 <div>
-                                  <h4 className="font-bold text-sm text-ink mb-1">{item.title}</h4>
+                                  <h3 className="font-bold text-sm text-ink mb-1">{item.title}</h3>
                                   <p className="text-xs text-muted leading-relaxed mb-4">{item.description}</p>
                                 </div>
                                 {item.link && (
                                   <a
                                     href={item.link.url}
+                                    aria-label={item.link.text + ' · ' + item.title}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="flex items-center gap-2 text-sm font-semibold text-accent underline underline-offset-4 py-2 mt-auto"

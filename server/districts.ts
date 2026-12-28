@@ -1,10 +1,10 @@
-import { readFile, rename, writeFile, unlink } from 'node:fs/promises';
+import { open, rename, writeFile, unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { DUBAI_DISTRICTS } from '../src/data';
 import { EXTENDED_DISTRICTS } from '../src/extendedData';
 import { sanitizeDistrictData, fallbackCars } from '../src/realLinks';
 import type { Listing } from '../src/listings';
-import { collect, safeLink, type Source } from './collector';
+import { collect, safeLink, validText, type Source } from './collector';
 
 export const districts = new Map([...DUBAI_DISTRICTS, ...EXTENDED_DISTRICTS].map(d => [d.id, d]));
 const baseline = new Map([...districts].map(([id, d]) => {
@@ -24,13 +24,33 @@ export function resolveDistrict(id: string, snapshot: Listing[], now = Date.now(
 
 export async function readSnapshot(file: string, sources: Source[]): Promise<Listing[]> {
   try {
-    const db = JSON.parse(await readFile(file, 'utf8'));
-    if (!Array.isArray(db.listings)) return [];
-    return db.listings.filter((row: Listing) => row && typeof row.title === 'string'
-      && Number.isSafeInteger(row.checkedAt) && row.checkedAt > 0 && row.checkedAt <= Date.now() && sources.some(source =>
-        source.name === row.source && !!row.url && safeLink(source, row.url) === row.url &&
-        ('board' in source ? row.kind === 'job' && !row.district :
-          row.kind === source.kind && row.district === source.district && Number.isFinite(row.priceAED))));
+    const handle = await open(file, 'r');
+    let db;
+    try {
+      const info = await handle.stat();
+      if (!info.isFile() || info.size > 16 * 1024 * 1024) throw new Error('Invalid cache file');
+      db = JSON.parse(await handle.readFile('utf8'));
+    } finally {
+      await handle.close();
+    }
+    if (!Array.isArray(db?.listings) || db.listings.length > sources.length * 100) return [];
+    const now = Date.now();
+    const rows: Listing[] = [];
+    for (const row of db.listings) {
+      if (!validText(row?.title) || !Number.isSafeInteger(row.checkedAt) || row.checkedAt <= 0 || row.checkedAt > now
+        || (row.expiresAt !== undefined && !Number.isSafeInteger(row.expiresAt))) continue;
+      const source = sources.find(s => s.name === row.source && !!row.url && safeLink(s, row.url) === row.url);
+      if (!source) continue;
+      // Return only data fields belonging to the configured source type.
+      const base = { title: row.title, source: source.name, checkedAt: row.checkedAt, url: row.url };
+      if ('board' in source) {
+        if (row.kind === 'job' && !row.district) rows.push({ ...base, kind: 'job' });
+      } else if (row.kind === source.kind && row.district === source.district &&
+                 Number.isFinite(row.priceAED) && row.priceAED > 0) {
+        rows.push({ ...base, kind: source.kind, district: source.district, priceAED: row.priceAED, expiresAt: row.expiresAt });
+      }
+    }
+    return rows;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.warn('Invalid or unreadable listing cache');
     return [];
