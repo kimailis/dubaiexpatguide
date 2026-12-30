@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MapContainer, TileLayer, Marker, ZoomControl, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { GestureHandling } from 'leaflet-gesture-handling';
 import 'leaflet-gesture-handling/dist/leaflet-gesture-handling.css';
+import Coastline from './Coastline';
+import { Layers, LocateFixed } from 'lucide-react';
 import { MAP_POLYGONS } from '../mapPolygons';
 import type { District } from '../types';
 
@@ -12,6 +14,7 @@ L.Map.addInitHook('addHandler', 'gestureHandling', GestureHandling);
 
 interface Props {
   districts: District[];
+  size: keyof District['avgRent'];
   activeDistrict: District | null;
   onHoverDistrict: (d: District | null) => void;
   onSelectDistrict: (d: District) => void;
@@ -66,13 +69,15 @@ function spaceTargets(pins: HTMLElement[]) {
   });
 }
 
-// Reserve every point before positioning labels. Drop a label when all four
+// Reserve every point and control before positioning labels. Drop a label when all
 // placements collide at this zoom level. The marker remains operable.
 function placeLabels(container: HTMLElement) {
   const bounds = container.getBoundingClientRect();
   const pins = Array.from(container.querySelectorAll<HTMLElement>('.marker-dot'));
   spaceTargets(pins);
   const occupied = pins.map(pin => pin.getBoundingClientRect());
+  const controls = container.parentElement?.querySelectorAll<HTMLElement>('.map-actions button, .leaflet-control, .map-key');
+  controls?.forEach(element => occupied.push(element.getBoundingClientRect()));
   const captions = pins.map(pin => pin.querySelector<HTMLElement>('.pin-caption')!);
   const sizes = captions.map(label => [label.offsetWidth, label.offsetHeight]);
   captions.forEach((caption, i) => {
@@ -81,9 +86,14 @@ function placeLabels(container: HTMLElement) {
     const cx = (pin.left + pin.right) / 2;
     const cy = (pin.top + pin.bottom) / 2;
     caption.style.visibility = 'hidden';
-    for (const [x, y] of [[cx - w / 2, cy - h - 10], [cx + 10, cy - h / 2],
-      [cx - w - 10, cy - h / 2], [cx - w / 2, cy + 10]]) {
-      if (x < bounds.left || x + w > bounds.right || y < bounds.top || y + h > bounds.bottom - 20) continue;
+    const above = cy - h - 11;
+    const below = cy + 11;
+    const aligned = Math.max(bounds.left + 4, Math.min(cx - w / 2, bounds.right - w - 4));
+    for (const [x, y] of [[aligned, above], [cx + 11, cy - h / 2],
+      [cx - w - 11, cy - h / 2], [aligned, below], [cx - w, above], [cx, above],
+      [cx - w, below], [cx, below], [cx + 9, below], [cx - w - 9, below],
+      [cx + 9, above], [cx - w - 9, above]]) {
+      if (x < bounds.left || x + w > bounds.right || y < bounds.top || y + h > bounds.bottom - 5) continue;
       if (occupied.some(r => x < r.right + 1 && x + w > r.left - 1 && y < r.bottom + 1 && y + h > r.top - 1)) continue;
       occupied.push(new DOMRect(x, y, w, h));
       caption.style.left = (x - pin.left - 2) + 'px';
@@ -94,7 +104,7 @@ function placeLabels(container: HTMLElement) {
   });
 }
 
-function FitResults({ districts, onSelectDistrict, onHoverDistrict }: Omit<Props, 'activeDistrict'>) {
+function FitResults({ districts, onSelectDistrict, onHoverDistrict }: Omit<Props, 'activeDistrict' | 'size'>) {
   const { t } = useTranslation();
   const map = useMap();
   useEffect(() => {
@@ -111,10 +121,11 @@ function FitResults({ districts, onSelectDistrict, onHoverDistrict }: Omit<Props
     function fit() {
       map.invalidateSize({ animate: false });
       if (centers.length) map.fitBounds(centers, {
-        paddingTopLeft: [40, 40], paddingBottomRight: [40, 46], maxZoom: 13, animate: false,
+        paddingTopLeft: [40, 76], paddingBottomRight: [40, 46], maxZoom: 13, animate: false,
       });
       update();
     }
+    document.fonts.ready.then(() => { if (container.isConnected) update(); });
     const markers = Array.from(container.querySelectorAll<HTMLElement>('.district-pin'));
     const listeners = new AbortController();
     for (const marker of markers) {
@@ -136,6 +147,7 @@ function FitResults({ districts, onSelectDistrict, onHoverDistrict }: Omit<Props
     }
     const recenter = (event: L.LeafletMouseEvent) => map.panTo(event.latlng, { animate: false });
     map.on('click', recenter);
+    map.on('refit', fit);
     map.on('moveend zoomend', update);
     const observer = new ResizeObserver(fit);
     observer.observe(container);
@@ -143,6 +155,7 @@ function FitResults({ districts, onSelectDistrict, onHoverDistrict }: Omit<Props
     return () => {
       listeners.abort();
       map.off('click', recenter);
+      map.off('refit', fit);
       observer.disconnect();
       map.off('moveend zoomend', update);
       cancelAnimationFrame(frame);
@@ -151,8 +164,15 @@ function FitResults({ districts, onSelectDistrict, onHoverDistrict }: Omit<Props
   return null;
 }
 
-export default function DistrictMap({ districts, activeDistrict, onHoverDistrict, onSelectDistrict }: Props) {
+export default function DistrictMap({ districts, size, activeDistrict, onHoverDistrict, onSelectDistrict }: Props) {
   const { t, i18n } = useTranslation();
+  const [streets, setStreets] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const map = useRef<L.Map>(null);
+  useEffect(() => {
+    map.current?.setMaxZoom(streets ? 18 : 13);
+    if (map.current) placeLabels(map.current.getContainer());
+  }, [streets, unavailable]);
   const icons = useMemo(() => new Map(districts.map(d => [d.id, markerIcon(d.id)])), [districts]);
   const active = districts.find(d => d.id === activeDistrict?.id);
   const preview = useRef<HTMLDivElement>(null);
@@ -169,7 +189,7 @@ export default function DistrictMap({ districts, activeDistrict, onHoverDistrict
       const rect = card.getBoundingClientRect();
       const marker = pin.getBoundingClientRect();
       if (marker.bottom >= rect.top - 12 && marker.left <= rect.right + 12) {
-        card.style.top = '1rem';
+        card.style.top = '4.5rem';
         card.style.bottom = 'auto';
       }
     }
@@ -178,14 +198,16 @@ export default function DistrictMap({ districts, activeDistrict, onHoverDistrict
   return (
     <div className="w-full h-full relative isolate bg-wash">
       <span className="sr-only" id="map-instructions">{t('map_instructions')}</span>
-      <MapContainer center={[25.14, 55.24]} zoom={11} minZoom={9} zoomControl={false}
+      <MapContainer ref={map} maxBounds={[[24.7,54.7],[25.6,55.8]]} zoomSnap={0.25} maxZoom={13} center={[25.14, 55.24]} zoom={11} minZoom={9} zoomControl={false}
         zoomAnimation={!matchMedia('(prefers-reduced-motion: reduce)').matches}
         className="w-full h-full z-0 !bg-wash" {...{ gestureHandling: true }}>
         <ZoomControl key={i18n.language} position="bottomright" zoomInTitle={t('zoom_in')} zoomOutTitle={t('zoom_out')} />
-        <TileLayer
+        {!streets && <Coastline />}
+        {streets && <TileLayer
+          eventHandlers={{ tileerror: () => { setStreets(false); setUnavailable(true); } }}
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        />}
         {districts.map(d => (
           <Marker key={d.id} position={MAP_POLYGONS[d.id].center} title={d.name}
             icon={icons.get(d.id)} zIndexOffset={active === d ? 1000 : 0}
@@ -197,10 +219,17 @@ export default function DistrictMap({ districts, activeDistrict, onHoverDistrict
         ))}
         <FitResults districts={districts} onSelectDistrict={onSelectDistrict} onHoverDistrict={onHoverDistrict} />
       </MapContainer>
+      <div className="map-actions">
+        <button aria-pressed={streets} onClick={() => { setUnavailable(false); setStreets(!streets); }}>
+          <Layers size={17} /> {t('streets')}
+        </button>
+        <button aria-label={t('recenter')} onClick={() => map.current?.fire('refit')}><LocateFixed size={19} /></button>
+      </div>
+      {!streets && <span role="status" className="map-key">{t(unavailable ? 'map_offline' : 'map_sketch')}</span>}
       {active && (
         <div ref={preview} className="map-summary absolute bottom-7 left-4 z-10 hidden lg:block bg-surface p-4 rounded-lg shadow-md">
           <strong>{active.name}</strong>
-          <p className="text-sm text-muted">{t('price')} · {active.avgRent.bed1.toLocaleString(i18n.language)} AED</p>
+          <p className="text-sm text-muted">{t('modal_' + size)} · {active.avgRent[size].toLocaleString(i18n.language)} AED {t('modal_yr')}</p>
           <p className="text-sm text-muted">{t('map_pet_friendly')} · {active.petSituation.friendlyRating}/5</p>
         </div>
       )}

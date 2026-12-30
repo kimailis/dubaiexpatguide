@@ -13,7 +13,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm start',
-    env: { PORT: '3299', ENABLE_DAILY_REFRESH: 'false', DB_FILE: 'test-results/empty.json', LISTING_SOURCES: '[]' },
+    env: { PORT: '3299', ENABLE_AUTO_REFRESH: 'false', ENABLE_DAILY_REFRESH: 'false', DB_FILE: 'test-results/empty.json', LISTING_SOURCES: '[]' },
     url: 'http://127.0.0.1:3299/api/health',
     reuseExistingServer: false,
   },

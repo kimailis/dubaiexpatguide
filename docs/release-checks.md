@@ -70,3 +70,13 @@ The expanded adapters were run in batches and their checked records combined in 
 | Rentals | 160 annual offers across all 14 districts, including six in Dubai Internet City, four in Discovery Gardens and two in Al Quoz. Five unavailable Betterhomes destinations and one conflicting bedroom description from haus & haus were among the exclusions. |
 | Interface | Matched all 275 URLs in the mobile UI to the district API. Exercised 98 district panels, 70 employer controls, 32 guide topics and six footer dialogs. The live job, rental and vehicle views in Dubai Marina returned no axe violations in Chromium. |
 | Regression suite | Type checking, 20 unit tests, 46 browser checks, production build and npm audit passed locally. Playwright covered Chromium, Firefox and WebKit. Automated checks alone cannot certify WCAG conformance. |
+
+## Navigation and crawler review, 31 December 2026 in Dubai
+
+See the [design review](design-review.md) for the rationale and design references. This pass used the private production build, the built-in local adapters and simulated browser sizes.
+
+- The mobile touch walkthrough covered all 14 districts, 98 district views, 70 employer controls, 32 guide topics and six footer panels. The keyboard walkthrough activated all map markers and all guide topics, and checked focus after closing each article.
+- The five destinations were exercised in English, German, Spanish, French and Russian at 320, 390, 820, 1024 and 1440 CSS pixels. Automated WCAG 2.2 A and AA scans covered the expanded moving checklist, rent planner, city-wide pages, offline map, topics and footer panels. The scans supplement the physical-device and assistive-technology checklist above.
+- The first collection completed 37 of 39 configured feed checks. Rechecking the two unavailable Betterhomes feeds completed the set. Eleven unavailable detail requests were skipped during the initial collection. Previously checked offers retained their individual check times.
+- The snapshot contained 157 annual rentals in 14 districts, 74 jobs and 42 vehicles. Of those vehicles, 30 cost less than AED 60,000 before any applicable additional charges. The walkthrough compared the 273 distinct destinations and displayed titles, provider names and advertised prices with the snapshot. These are point-in-time counts. Listings change and samples can be sparse.
+- Test coverage includes fixed Dubai time slots, restarts, simultaneous writers, delayed retry, expiry and a full outage. The scheduled command skipped a completed slot on the actual private snapshot. For ongoing monitoring, compare the next health timestamp with the latest completed slot, the number of successful feeds and the coverage counts. Check the first unattended Cloud run separately.

@@ -1,3 +1,6 @@
+import SearchField from './components/SearchField';
+import MovingChecklist from './components/MovingChecklist';
+import Marketplace from './components/Marketplace';
 import Skyline from './components/Skyline';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +11,7 @@ import type { FooterModalType } from './components/FooterModal';
 import {
   Sun, Moon, ArrowDownWideNarrow, Wallet, Check, Map as MapIcon, List, BookOpen, ChevronDown, PawPrint,
   ChevronRight,
-  Search,
+  MapPinned,
   Briefcase,
   Scale,
   HeartPulse,
@@ -35,6 +38,14 @@ const iconMap: Record<string, React.ReactNode> = {
   ShoppingBag: <ShoppingBag className="w-5 h-5 text-accent" />,
 };
 
+const navigation = [
+  ['areas', MapPinned], ['rentals', Home], ['jobs', Briefcase], ['cars', Car], ['guides', BookOpen],
+] as const;
+
+function currentPage() {
+  return navigation.find(([page]) => '#' + page === location.hash)?.[0] ?? 'areas';
+}
+
 export default function App() {
   const { t, i18n } = useTranslation();
   const [hoveredDistrict, setHoveredDistrict] = useState<District | null>(null);
@@ -46,19 +57,52 @@ export default function App() {
     return () => document.removeEventListener('keydown', dismiss);
   }, []);
   const [route, setRoute] = useState(location.hash);
+  const [page, setPage] = useState(currentPage);
+  const main = React.useRef<HTMLElement>(null);
+  const nav = React.useRef<HTMLElement>(null);
+  React.useLayoutEffect(() => {
+    const bar = nav.current!;
+    const reserveSpace = () => {
+      const height = getComputedStyle(bar).position === 'fixed' ? bar.offsetHeight : 0;
+      document.documentElement.style.setProperty('--nav-room', height + 'px');
+    };
+    const observer = new ResizeObserver(reserveSpace);
+    observer.observe(bar);
+    reserveSpace();
+    return () => observer.disconnect();
+  }, []);
+  const changingPage = React.useRef(false);
   React.useEffect(() => {
-    const followLink = () => setRoute(location.hash);
+    const followLink = () => {
+      setRoute(location.hash);
+      if (!location.hash.includes('/') && location.hash !== '#main') {
+        changingPage.current = currentPage() !== page;
+        setPage(currentPage());
+      }
+    };
     window.addEventListener('hashchange', followLink);
     return () => window.removeEventListener('hashchange', followLink);
-  }, []);
+  }, [page]);
+  React.useLayoutEffect(() => {
+    if (changingPage.current) {
+      changingPage.current = false;
+      window.scrollTo(0, 0);
+      main.current?.focus({ preventScroll: true });
+    }
+  }, [route, page]);
+  React.useEffect(() => {
+    document.title = t(page === 'areas' ? 'headline' : page === 'guides' ? 'guides' : 'title_' + page) + ' · Dubai Expat Guide';
+  }, [page, t]);
   const openDistrict = React.useCallback((d: District) => { location.hash = 'district/' + d.id; }, []);
   const closeDetails = () => {
-    history.replaceState(null, '', location.pathname + location.search);
-    setRoute('');
+    const hash = page === 'areas' ? '' : '#' + page;
+    history.replaceState(null, '', location.pathname + location.search + hash);
+    setRoute(hash);
   };
   const [activeFooterModal, setActiveFooterModal] = useState<FooterModalType | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [budget, setBudget] = useState('');
+  const [size, setSize] = useState<'studio' | 'bed1' | 'bed2' | 'bed3' | 'bed4'>('bed1');
   const [pets, setPets] = useState(false);
   const [changing, setChanging] = useState(false);
   const [languageError, setLanguageError] = useState(false);
@@ -67,16 +111,17 @@ export default function App() {
   const selectedDistrict = translatedData.find(d => route === '#district/' + d.id);
   const selectedGuide = translatedGuidesData.find(g => route === '#guide/' + g.id);
 
+  const GuideTitle = page === 'guides' ? 'h2' : 'h3';
   const filteredDistricts = React.useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return translatedData.filter((d, index) => {
-      if (budget && d.avgRent.bed1 > Number(budget)) return false;
+      if (budget && d.avgRent[size] > Number(budget)) return false;
       if (pets && (!d.petSituation.allowed || d.petSituation.friendlyRating < 4)) return false;
       return [d.id, d.name, d.arabicName, d.tagline, d.description, districts[index].name,
         ...d.majorAttractions, ...d.companies.map(c => c.name), ...districts[index].companies.map(c => c.name)]
         .some(text => text.toLowerCase().includes(query));
     });
-  }, [translatedData, searchQuery, budget, pets]);
+  }, [translatedData, searchQuery, budget, size, pets]);
 
   const [wide, setWide] = useState(() => matchMedia('(min-width: 941px)').matches);
   React.useEffect(() => {
@@ -102,15 +147,17 @@ export default function App() {
     try { localStorage.setItem('theme', dark ? 'light' : 'dark'); } catch { /* Session only. */ }
   };
   const [byRent, setByRent] = useState(false);
-  const displayed = byRent ? [...filteredDistricts].sort((a, b) => a.avgRent.bed1 - b.avgRent.bed1) : filteredDistricts;
+  const displayed = byRent ? [...filteredDistricts].sort((a, b) => a.avgRent[size] - b.avgRent[size]) : filteredDistricts;
   const search = React.useRef<HTMLInputElement>(null);
   const reset = () => {
+    setByRent(false);
+    setSize('bed1');
     setBudget('');
     setPets(false);
     setSearchQuery('');
     search.current?.focus();
   };
-  const filtersActive = searchQuery || budget || pets;
+  const filtersActive = searchQuery || budget || pets || size !== 'bed1';
 
   return (
     <div className="shell">
@@ -125,7 +172,14 @@ export default function App() {
             </svg>
             <span>Dubai <em>Expat Guide</em></span>
           </a>
-          <a href="#guides" aria-label={t('guides')} className="guide-jump"><BookOpen size={18} /> <span>{t('guides')}</span></a>
+          <nav ref={nav} className="primary" aria-label={t('navigation')}>
+            {navigation.map(([id, Icon]) =>
+              <a key={id} href={id === 'areas' ? '#' : '#' + id} aria-current={page === id ? 'page' : undefined}
+                onClick={() => { if (page === id) window.scrollTo(0, 0); }}>
+                <Icon size={19} /><span>{t('nav_' + id)}</span>
+              </a>
+            )}
+          </nav>
           <label className="language">
             <Globe2 size={17} /><span>{i18n.language.toUpperCase()}</span><ChevronDown size={13} />
             <select aria-label={`${i18n.language.toUpperCase()} · ${t('language')}`} aria-busy={changing} value={i18n.language}
@@ -146,30 +200,37 @@ export default function App() {
         </div>
       </header>
       {languageError && <p role="alert">{t('load_error')}</p>}
-      <main id="main" tabIndex={-1} className="wrap">
+      <main id="main" tabIndex={-1} className="wrap" ref={main}>
+        {page === 'areas' && <>
         <section className="intro">
           <div>
-            <h1>{t('headline')}</h1>
+            <h1>{t('headline').split(/(Dubai|Dubaï|Дубае)/).map((part, i) =>
+              i % 2 ? <em key={i}>{part}</em> : part)}</h1>
             <p>{t('intro')}</p>
           </div>
           <Skyline />
         </section>
         <section aria-label={t('directory')}>
           <div className="filters">
-            <label className="search"><Search size={20}/>
-              <input ref={search} type="search" aria-label={t('search')} placeholder={t('search')} value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)} />
+            <SearchField label={t('search')} inputRef={search} value={searchQuery} onChange={setSearchQuery} />
+            <label className="filter-select rooms">
+              <Home size={18} />
+              <select aria-label={t('rooms')} value={size} onChange={event => setSize(event.target.value as typeof size)}>
+                {['studio', 'bed1', 'bed2', 'bed3', 'bed4'].map(id =>
+                  <option key={id} value={id}>{t('modal_' + id)}</option>
+                )}
+              </select>
             </label>
-            <label className="budget">
+            <label className="filter-select budget">
               <Wallet size={18} />
-              <select aria-label={t('any') + ' · ' + t('budget')} value={budget} onChange={e => setBudget(e.target.value)}>
+              <select aria-label={t('any') + ' · ' + t('modal_' + size)} value={budget} onChange={e => setBudget(e.target.value)}>
                 <option value="">{t('any')}</option>
-                {[55000, 70000, 90000, 110000, 130000].map(price =>
+                {[40000, 55000, 70000, 90000, 110000, 130000, 175000, 225000, 300000].map(price =>
                   <option key={price} value={price}>≤ {price.toLocaleString(i18n.language)} AED</option>)}
               </select>
             </label>
             <button aria-label={t('map_pet_friendly') + ' ≥ 4/5'} className="pets" aria-pressed={pets} onClick={() => setPets(!pets)}>
-              <PawPrint size={18}/> {t('map_pet_friendly')} {pets && <Check size={16}/>}
+              {pets ? <Check size={18}/> : <PawPrint size={18}/>} {t('map_pet_friendly')}
             </button>
             <button aria-label={t(showMap ? 'list' : 'map_view')} className="switch-view" onClick={() => setShowMap(!showMap)}>
               {showMap ? <List size={18}/> : <MapIcon size={18}/>} <span>{t(showMap ? 'list' : 'map_view')}</span>
@@ -180,9 +241,9 @@ export default function App() {
               <div className="result-heading">
                 <span role="status">{t('verified', { count: displayed.length })}</span>
                 {filtersActive && <button className="reset" onClick={reset}>{t('reset')}</button>}
-                <button className="sort" aria-label={t('price') + ' · ' + t('sort_rent')} aria-pressed={byRent}
+                <button className="sort" aria-label={t('est_year') + ' · ' + t('sort_rent')} aria-pressed={byRent}
                   onClick={() => { setByRent(!byRent); if (!wide) setShowMap(false); }}>
-                  <ArrowDownWideNarrow size={15}/> {t('price')}
+                  <ArrowDownWideNarrow size={15}/> {t('est_year')}
                 </button>
               </div>
               <div className="district-list">
@@ -197,7 +258,7 @@ export default function App() {
                       <span lang="ar" dir="rtl">{dist.arabicName}</span>
                     </div>
                     <div className="rent">
-                      <div>{dist.avgRent.bed1.toLocaleString(i18n.language)} <small>AED</small></div>
+                      <div>{dist.avgRent[size].toLocaleString(i18n.language)} <small>AED</small></div>
                       <ChevronRight size={17}/>
                     </div>
                   </a>
@@ -206,25 +267,29 @@ export default function App() {
             </div>
             <div className="map-view">
               <React.Suspense fallback={<p role="status">{t('loading')}</p>}>
-                {(wide || showMap) && <DistrictMap districts={filteredDistricts} activeDistrict={hoveredDistrict}
+                {(wide || showMap) && <DistrictMap districts={filteredDistricts} size={size} activeDistrict={hoveredDistrict}
                   onHoverDistrict={setHoveredDistrict} onSelectDistrict={openDistrict} />}
               </React.Suspense>
               {!displayed.length && <p className="empty-map">{t('no_properties')}</p>}
             </div>
           </div>
         </section>
-        <section id="guides" tabIndex={-1}>
-          <h2>{t('app_essential_guides')}</h2>
+        </>}
+        {page !== 'areas' && page !== 'guides' && <Marketplace key={page} category={page} districts={translatedData} />}
+        {(page === 'areas' || page === 'guides') && <section id="guides">
+          {page === 'guides' ? <h1>{t('app_essential_guides')}</h1> : <h2>{t('app_essential_guides')}</h2>}
+          <MovingChecklist />
           <div className="articles">
             {translatedGuidesData.map(guide => (
               <a key={guide.id} href={`#guide/${guide.id}`}>
-                {iconMap[guide.icon] || <Lightbulb size={20} />}
-                <h3>{guide.title}</h3>
+                <span>{iconMap[guide.icon] || <Lightbulb size={20} />}</span>
+                <ChevronRight size={18} />
+                <GuideTitle>{guide.title}</GuideTitle>
                 <p>{guide.shortDescription}</p>
               </a>
             ))}
           </div>
-        </section>
+        </section>}
       </main>
       <footer>
         <div className="wrap">
@@ -237,7 +302,7 @@ export default function App() {
       <React.Suspense fallback={<p role="status" className="fixed top-1/2 left-1/2 bg-surface p-4 z-50">{t('loading')}</p>}>
         {selectedDistrict && (
           <DistrictModal
-            key={selectedDistrict.id} district={selectedDistrict}
+            key={selectedDistrict.id} district={selectedDistrict} size={size}
             onClose={closeDetails}
           />
         )}

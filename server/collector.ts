@@ -42,10 +42,23 @@ export const validText = (s: unknown): s is string => typeof s === 'string' && !
 
 type Policies = Map<string, Promise<ReturnType<typeof robotsParser>>>;
 
-export function createCollector() {
+export function createCollector(get = download, pause: (ms: number) => Promise<void> = wait) {
   const policies: Policies = new Map();
   const indexes = new Map<string, Promise<string[]>>();
-  return (source: Source) => collect(source, download, policies, indexes);
+  return async (source: Source) => {
+    try {
+      return await collect(source, get, policies, indexes);
+    } catch (error) {
+      // Retry just this feed, once, for a transient transport failure. Never
+      // retry explicit rate limits, robots decisions or invalid listing data.
+      const err = error as NodeJS.ErrnoException;
+      const transient = ['ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN', 'EPIPE'].includes(err.code || '')
+        || ['AbortError', 'TimeoutError'].includes(err.name) || /^HTTP (500|502|504)$/.test(err.message);
+      if (!transient) throw error;
+      await pause(5000);
+      return collect(source, get, policies, indexes);
+    }
+  };
 }
 
 export async function collect(source: Source, get = download, policies: Policies = new Map(),
@@ -55,6 +68,10 @@ export async function collect(source: Source, get = download, policies: Policies
     if (!policies.has(url)) policies.set(url, get(url, true).then(body => {
       if (/^\s*</.test(body)) throw new Error('Invalid robots response');
       return robotsParser(url, body);
+    }).catch(error => {
+      // Do not cache a rejected policy lookup as a successful decision.
+      policies.delete(url);
+      throw error;
     }));
     const rules = await policies.get(url)!;
     const delay = Math.max(1, rules.getCrawlDelay(agent) ?? 0);
@@ -79,7 +96,10 @@ export async function collect(source: Source, get = download, policies: Policies
   }
   if (source.format === 'json') return parseListings(source, await get(source.url));
   if (source.format === 'haus') {
-    if (!indexes.has(source.url)) indexes.set(source.url, page(source.url).then(hausIndex));
+    if (!indexes.has(source.url)) indexes.set(source.url, page(source.url).then(hausIndex).catch(error => {
+      indexes.delete(source.url);
+      throw error;
+    }));
     const urls = await indexes.get(source.url)!;
     const offers = [];
     const limit = source.district === 'internet-city' ? 8 : 3;

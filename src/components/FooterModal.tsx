@@ -1,7 +1,6 @@
 import Modal from './Modal';
 import React from 'react';
-import { motion } from 'motion/react';
-import { X, Scale, Landmark, Shield, MessageSquare, Phone, Building2, Eye } from 'lucide-react';
+import { Scale, Landmark, Shield, MessageSquare, Building2, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export type FooterModalType = 'tax' | 'land' | 'corporate' | 'contact' | 'accessibility' | 'privacy';
@@ -14,10 +13,9 @@ interface FooterModalProps {
 export default function FooterModal({ type, onClose }: FooterModalProps) {
   const { t } = useTranslation();
 
-  const MODAL_CONTENT: Record<FooterModalType, { title: string; subtitle: string; icon: React.ReactNode; renderContent: () => React.ReactNode }> = {
+  const MODAL_CONTENT: Record<FooterModalType, { title: string; icon: React.ReactNode; renderContent: () => React.ReactNode }> = {
     tax: {
       title: t('app_tax_guidelines'),
-      subtitle: t('curated'),
       icon: <Scale className="w-5 h-5" />,
       renderContent: () => (
         <div className="space-y-6 text-muted leading-relaxed">
@@ -29,7 +27,6 @@ export default function FooterModal({ type, onClose }: FooterModalProps) {
     },
     land: {
       title: t('app_land_register'),
-      subtitle: 'Dubai Land Department (DLD) Information',
       icon: <Landmark className="w-5 h-5" />,
       renderContent: () => (
         <div className="space-y-6 text-muted leading-relaxed">
@@ -46,8 +43,8 @@ export default function FooterModal({ type, onClose }: FooterModalProps) {
           
           <div className="bg-wash p-4 rounded-xl border border-rule mt-6">
             <p className="mb-3 font-semibold text-accent">{t('footer_setup_dld')}</p>
-            <a lang="en" href="https://dubailand.gov.ae/" target="_blank" rel="noopener noreferrer" className="inline-block bg-accent hover:bg-accent transition-colors text-paper font-bold py-2 px-4 rounded-lg text-sm">
-              Visit Dubai Land Department Website
+            <a lang="en" href="https://dubailand.gov.ae/en/" target="_blank" rel="noopener noreferrer" className="inline-block bg-accent hover:bg-accent transition-colors text-paper font-bold py-2 px-4 rounded-lg text-sm">
+              Dubai Land Department ↗
             </a>
           </div>
         </div>
@@ -55,7 +52,6 @@ export default function FooterModal({ type, onClose }: FooterModalProps) {
     },
     corporate: {
       title: t('app_corp_licensing'),
-      subtitle: 'Establishing Commercial Entities in Dubai',
       icon: <Building2 className="w-5 h-5" />,
       renderContent: () => (
         <div className="space-y-6 text-muted leading-relaxed">
@@ -80,18 +76,13 @@ export default function FooterModal({ type, onClose }: FooterModalProps) {
     },
     contact: {
       title: t('app_contact'),
-      subtitle: 'We are here to assist your residential transition',
       icon: <MessageSquare className="w-5 h-5" />,
       renderContent: () => (
         <div className="space-y-6 text-muted leading-relaxed text-center flex flex-col items-center">
-          <div className="w-16 h-16 bg-wash rounded-full flex items-center justify-center text-accent mb-2 shadow-inner border border-rule">
-            <Phone className="w-8 h-8" />
-          </div>
           <p className="text-lg text-ink">{t('footer_privacy_contact', 'We will be happy to contact you or assist with any inquiries regarding expat life, property sourcing, or corporate setups in Dubai.')}</p>
           
           <div className="bg-paper border border-rule p-5 rounded-xl mt-4 max-w-sm w-full">
-            <p lang="en" className="text-sm font-bold text-muted uppercase tracking-wider mb-2">Direct Email</p>
-            <a href="mailto:contact@dubaiexpatguide.com" className="font-mono font-bold text-accent text-lg underline transition-all">
+            <a href="mailto:contact@dubaiexpatguide.com" className="font-semibold text-accent underline transition-all">
               contact@dubaiexpatguide.com
             </a>
           </div>
@@ -100,7 +91,6 @@ export default function FooterModal({ type, onClose }: FooterModalProps) {
     },
     accessibility: {
       title: t('app_accessibility'),
-      subtitle: 'Committed to a barrier-free experience',
       icon: <Eye className="w-5 h-5" />,
       renderContent: () => (
         <div className="space-y-6 text-muted leading-relaxed">
@@ -118,11 +108,9 @@ export default function FooterModal({ type, onClose }: FooterModalProps) {
     },
     privacy: {
       title: t('app_privacy'),
-      subtitle: 'Terms of Use and Data Privacy',
       icon: <Shield className="w-5 h-5" />,
       renderContent: () => (
         <div className="space-y-6 text-muted leading-relaxed">
-          <h3 className="font-serif font-bold text-ink text-lg pb-2">{t('app_privacy')}</h3>
           <p>{t('footer_privacy_body')}</p>
           <h3 lang="en" className="font-serif font-bold text-ink text-lg pb-2">Limitations of Liability</h3>
           <p>{t('footer_tcs_body', 'The information provided on this website is for general informational purposes only... ')}</p>
@@ -135,45 +123,13 @@ export default function FooterModal({ type, onClose }: FooterModalProps) {
 
   return (
     <Modal label={content.title} onClose={onClose}>
-      {/* Blurred Backdrop */}
-      <div
-        className="fixed inset-0 bg-[#24211D]/60 backdrop-blur-md transition-opacity cursor-pointer animate-fade-in"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 15 }}
-        transition={{ duration: 0.25, ease: 'easeOut' }}
-        className="relative bg-surface border border-rule rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col z-10 text-ink overflow-hidden"
-      >
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-surface/80 backdrop-blur-md hover:bg-paper/90 border border-rule text-muted hover:text-ink flex items-center justify-center transition-all cursor-pointer"
-          aria-label={t('close')}
-        >
-          <X className="w-4 h-4" />
-        </button>
-
-        {/* Header */}
-        <div className="footer-heading bg-paper p-5 sm:p-7 flex items-center gap-4 shrink-0">
-          <div className="w-12 h-12 rounded-xl bg-surface border border-rule flex items-center justify-center text-accent">
-            {content.icon}
-          </div>
-          <div>
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink">{content.title}</h2>
-            <p lang={type === 'tax' ? undefined : 'en'} className="text-xs sm:text-sm font-mono text-muted uppercase tracking-wider font-bold mt-1">{content.subtitle}</p>
-          </div>
-        </div>
-
-        {/* Scrollable Content */}
-        <div tabIndex={0} role="region" aria-label={content.title} className="p-5 sm:p-7 overflow-y-auto bg-surface flex-grow">
-          {content.renderContent()}
-        </div>
-      </motion.div>
+      <header className="footer-heading">
+        {content.icon}
+        <h2>{content.title}</h2>
+      </header>
+      <div tabIndex={0} role="region" aria-label={content.title} className="information-body">
+        {content.renderContent()}
+      </div>
     </Modal>
   );
 }

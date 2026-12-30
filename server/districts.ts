@@ -1,4 +1,5 @@
 import { open, rename, writeFile, unlink } from 'node:fs/promises';
+import { validAttempt, type Attempt } from './schedule';
 import { randomUUID } from 'node:crypto';
 import { DUBAI_DISTRICTS } from '../src/data';
 import { EXTENDED_DISTRICTS } from '../src/extendedData';
@@ -22,6 +23,11 @@ export function resolveDistrict(id: string, snapshot: Listing[], now = Date.now(
 }
 
 export async function readSnapshot(file: string, sources: Source[]): Promise<Listing[]> {
+  return (await readCache(file, sources)).listings;
+}
+
+export async function readCache(file: string, sources: Source[]): Promise<{ listings: Listing[]; attempt: Attempt | null }> {
+  const empty = { listings: [], attempt: null };
   try {
     const handle = await open(file, 'r');
     let db;
@@ -32,7 +38,7 @@ export async function readSnapshot(file: string, sources: Source[]): Promise<Lis
     } finally {
       await handle.close();
     }
-    if (!Array.isArray(db?.listings) || db.listings.length > 4000) return [];
+    if (!Array.isArray(db?.listings) || db.listings.length > 4000) return empty;
     const now = Date.now();
     const rows: Listing[] = [];
     for (const row of db.listings) {
@@ -55,14 +61,15 @@ export async function readSnapshot(file: string, sources: Source[]): Promise<Lis
           priceAED: row.priceAED, expiresAt: row.expiresAt });
       }
     }
-    return rows;
+    return { listings: rows, attempt: validAttempt(db.attempt, now) ? db.attempt : null };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.warn('Invalid or unreadable listing cache');
-    return [];
+    return empty;
   }
 }
 
 export async function refresh(file: string, sources: Source[], getListings = createCollector()) {
+  const startedAt = Date.now();
   const previous = await readSnapshot(file, sources);
   const listings = new Map<string, Listing>();
   let updated = 0;
@@ -91,14 +98,16 @@ export async function refresh(file: string, sources: Source[], getListings = cre
     }
   }));
   // Publish a single snapshot. Concurrent readers never see an incomplete file.
-  if (updated) {
-    const temp = file + '.' + randomUUID();
-    try {
-      await writeFile(temp, JSON.stringify({ listings: [...listings.values()] }), { mode: 0o600, flag: 'wx' });
-      await rename(temp, file);
-    } finally {
-      await unlink(temp).catch(() => {});
-    }
+  // Record even an empty successful check. A total outage leaves existing
+  // entries and their individual check times intact.
+  const attempt = { startedAt, finishedAt: Date.now(), succeeded: updated, total: sources.length };
+  const temp = file + '.' + randomUUID();
+  try {
+    await writeFile(temp, JSON.stringify({ listings: updated ? [...listings.values()] : previous, attempt }),
+      { mode: 0o600, flag: 'wx' });
+    await rename(temp, file);
+  } finally {
+    await unlink(temp).catch(() => {});
   }
   return updated;
 }

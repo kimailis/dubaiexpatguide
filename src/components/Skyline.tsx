@@ -3,6 +3,12 @@ export default function Skyline() {
   return (
     <svg aria-hidden="true" viewBox="0 0 660 190" className="skyline" fill="currentColor">
       <circle cx="468" cy="106" r="58" fill="var(--sun)" />
+      <g className="night-sky">
+        <circle cx="488" cy="84" r="54" fill="var(--paper)" />
+        <path d="M417 29l2 6 5 2-5 2-2 6-2-6-5-2 5-2zM569 39l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM214 29l1 4 4 1-4 1-1 4-1-4-4-1 4-1z" fill="var(--sun)" />
+        <circle cx="269" cy="52" r="1.7" /><circle cx="380" cy="64" r="1.3" /><circle cx="480" cy="20" r="1.5" />
+        <circle cx="599" cy="73" r="1.5" /><circle cx="147" cy="33" r="1.5" />
+      </g>
       <g opacity=".16">
         <path d="M28 160v-9h21v-7h33v-21h17v22h17v-11h9v-7h18v19h31v-17h28v-25h15v27h14V93h18v16h20v19h13v-24h20v22h11v-8h21v13h44v-24h9V89h14v36h29v-8h22v-11h18v33h19V97h19v32h15v-9h14v-14h20v31h27v-11h25v23h19v11z" />
         <path d="M209 146V88h6v-7h8v65m67-12V73h6v-9h3v9h5v61m174 0V82l9 7v45"/>

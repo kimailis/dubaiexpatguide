@@ -1,6 +1,13 @@
 # Dubai Expat Guide
 
-Compare 14 Dubai districts by annual one-bedroom rent and pet rating, explore the map and read eight relocation guides. The React client and Express server run without an AI provider or API key. English, German, Spanish, French and Russian are available. Arabic place names are preserved across languages.
+Compare 14 Dubai districts by home size, estimated annual rent and pet rating. Explore the local schematic map, browse rentals, jobs or used cars, and plan a move with eight relocation guides, a checklist and a rent calculator. The React client and Express server run without an AI provider or API key. English, German, Spanish, French and Russian are available. Arabic place names are preserved across languages.
+
+## Finding your way around
+
+- The Districts page compares annual estimates from studios through four-bedroom homes. Open an area for local viewing tips, the rent planner and seven topics. The planner divides rent into equal payments and adds only the deposit and fees entered to the first payment. Estimates are separate from advertised prices.
+- Rentals, Jobs and Cars have direct links at `/#rentals`, `/#jobs` and `/#cars`. Search locally, filter by area or source and set a price ceiling. Rentals and cars show the lowest asking prices first. Jobs use provider update dates when available.
+- The Guides page at `/#guides` includes six moving tasks with official resources. The checklist saves completed step names on this device. Calculator entries and searches stay in memory.
+- The overview is an original schematic for orientation. The Street map button loads OpenStreetMap tiles on request. If a tile fails, the schematic remains usable. See the [design review](docs/design-review.md).
 
 ## Run locally
 
@@ -17,9 +24,9 @@ npm run refresh:local
 npm run start:local
 ```
 
-Open [127.0.0.1:3000](http://127.0.0.1:3000) and choose a district. The local server binds to loopback and reads an owner-only snapshot in `.local/listings.json`. The snapshot is ignored by Git. The first crawl can take several minutes because the worker checks each destination and observes site-specific delays.
+Open [127.0.0.1:3000](http://127.0.0.1:3000) and choose a section. The local server binds to loopback and reads an owner-only snapshot in `.local/listings.json`. The snapshot is ignored by Git. The first crawl can take several minutes because the worker checks each destination and observes site-specific delays.
 
-`npm run start:local` can also start with an empty cache. It refreshes in the background when the cache is missing or the newest check is at least 12 hours old. After each run, the next check is scheduled 12 hours later, or one hour later after an incomplete refresh. The local schedule is independent of `ENABLE_DAILY_REFRESH`. Keep one writer. Stop the local server before a manual refresh. An open district checks the local API every five minutes and removes expired entries every minute and on focus.
+`npm run start:local` checks at **02:00 and 14:00 Asia/Dubai** and catches up on startup. It works with an empty cache. Use `npm run refresh:due` to check the current slot without repeating completed work. Use `npm run refresh:local` to force a check. These local commands always use the private snapshot. An open listings view polls the API every five minutes and drops expired offers every minute and on focus.
 
 | Section | Sources and checks |
 | --- | --- |
@@ -53,9 +60,10 @@ npm run refresh
 npm start
 ```
 
-Refresh is optional and makes external requests. If it fails, the server can still start using the built-in directory. The server listens on `0.0.0.0:$PORT`, defaulting to port 3000. Package `dist/`, `package.json` and `package-lock.json` with `npm ci --omit=dev` for runtime. Only `dist/client/` is public. Deploy each build as one immutable revision so existing clients can finish fetching their assets.
+The manual refresh command is optional. The production server checks approved sources in the background by default. Set `ENABLE_AUTO_REFRESH=false` to delegate collection to a separate worker. Development and automated tests default to no network collection. The directory works even when providers are unavailable. The server listens on `0.0.0.0:$PORT`, defaulting to port 3000. Package `dist/`, `package.json` and `package-lock.json` with `npm ci --omit=dev` for runtime. Only `dist/client/` is public. Deploy each build as one immutable revision so existing clients can finish fetching their assets.
 
-- `GET /api/health` reports availability, district count and the latest check timestamp among cached offers. A null timestamp means the cache contains no offers. `activeListings` counts records within their expiry window. The `jobs`, `cars`, `districtRentals` and `districtsWithRentals` counts show current coverage. A recent timestamp from one source cannot confirm that all providers succeeded. Check the refresh exit code and per-source counts.
+- `GET /api/listings` returns the current, validated snapshot and a refresh summary for the city-wide pages. The server filters out expired entries and never starts a crawl in response to a visitor.
+- `GET /api/health` includes `refresh.mode`, `intervalHours`, `nextDue`, `lastAttempt`, `succeeded` and `total`. Timestamps use UTC. Each completed feed check counts once, including a valid empty feed. Check individual URLs separately. The endpoint also reports availability, district count and the latest check timestamp among cached offers. A null timestamp means the cache contains no offers. `activeListings` counts records within their expiry window. The `jobs`, `cars`, `districtRentals` and `districtsWithRentals` counts show current coverage. A recent timestamp from one source cannot confirm that all providers succeeded. Check the refresh exit code and per-source counts.
 - `GET /api/districts/difc/data` returns illustrative companies, apartments and cars plus a separate `listings` array for collected records. Unknown districts return 404. Query parameters cannot trigger a refresh.
 - Share a district or article using a link such as `/#district/marina` or `/#guide/employment`.
 
@@ -96,11 +104,12 @@ A JSON partner feed returns an array like this one.
 
 ### Schedule refreshes
 
-Use one writer. `npm run refresh` writes a replacement snapshot with an atomic rename. Web instances read the file on startup and once per minute. The default path under the OS temporary directory is ephemeral.
+On a single production host, set `DB_FILE` to a persistent file. The default location in the OS temporary directory is ephemeral. The scheduler checks for work on startup and once a minute. It uses fixed **02:00 and 14:00 Asia/Dubai** slots (22:00 and 10:00 UTC). A slow run does not move the next slot. After downtime, a single run covers the current slot. A missing or old-format cache triggers an initial check. `ENABLE_AUTO_REFRESH` takes precedence over the legacy `ENABLE_DAILY_REFRESH` switch. The latter now enables the same 12-hour schedule.
 
-For a single always-on host, set `DB_FILE` to a writable persistent file and optionally enable `ENABLE_DAILY_REFRESH=true` for 03:00 Asia/Dubai. Run the initial refresh separately.
-
-For Cloud Run, schedule a single Cloud Run Job with Cloud Scheduler and keep the in-process schedule disabled. Mount the same persistent filesystem supporting atomic rename for the job and the web service. Configure identical `LISTING_SOURCES` and `DB_FILE`. Separate instances cannot share local temporary files. Monitor job status, feed counts, snapshot freshness and HTTP errors. Keep the previous revision available for rollback.
+- A filesystem lease covers both CLI and server writers. The worker checks for due work again inside the lease and atomically replaces the snapshot at the end. Web processes read it once a minute.
+- A transient connection failure or selected gateway error gets one delayed feed retry. Invalid records, rate limits and robots denials do not trigger this retry. After an incomplete cycle, the in-process scheduler retries in one hour or at the next regular slot, whichever comes first. The last successful check time on each retained offer stays unchanged.
+- The private Cloud preview uses an external worker. Its authenticated web service reads the snapshot only. A separate 12-hour task runs `npm run refresh:due` in the same workspace with outbound provider access. This schedule is external to Git and does not follow a clone. If a host sleeps without a wake mechanism, its own timers cannot run until it resumes.
+- On Cloud Run, disable the in-process scheduler and use one Cloud Run Job with Cloud Scheduler, for example `0 2,14 * * *` in `Asia/Dubai`. Use the standard `npm run refresh` command with identical approved sources and `DB_FILE`. Mount the same persistent filesystem supporting atomic rename, directory creation and modification times. Separate instances cannot share local temporary files. Monitor source success counts, snapshot age and missing categories.
 
 ## Before public launch
 

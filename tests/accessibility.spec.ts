@@ -32,10 +32,6 @@ for (const [width, colorScheme] of [[1280, 'light'], [320, 'dark']] as const) {
       await expect.poll(() => page.evaluate(() =>
         [...document.querySelectorAll('dialog [style*="opacity"]')].every(el => getComputedStyle(el).opacity === '1')
       )).toBe(true);
-      // The tile fixture is blank. Axe cannot calculate Leaflet’s plus-lighter blend mode.
-      await page.locator('.leaflet-tile').evaluateAll(tiles => {
-        for (const tile of tiles) (tile as HTMLElement).style.mixBlendMode = 'normal';
-      });
       const { violations, incomplete } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect.soft(incomplete.filter(rule => rule.error).map(rule => rule.id), name).toEqual([]);
@@ -66,6 +62,23 @@ for (const [width, colorScheme] of [[1280, 'light'], [320, 'dark']] as const) {
     await expect(region).toBeVisible();
     await scan('Employment guide');
     await page.keyboard.press('Escape');
+    await page.locator('.checklist summary').click();
+    await scan('Moving checklist');
+    await page.locator('.checklist summary').click();
+    await page.route('**/api/listings', route => route.fulfill({ json: {
+      refresh: { intervalHours: 12, succeeded: 2, total: 3 },
+      listings: [
+        { kind: 'car', title: 'Sedan', url: 'https://dealer.example/1', priceAED: 34000, source: 'Dealer', checkedAt: Date.now() },
+        { kind: 'apartment', title: 'Two bedroom home', district: 'marina', url: 'https://agent.example/2',
+          priceAED: 98000, source: 'Agent', checkedAt: Date.now() },
+        { kind: 'job', title: 'Teacher', source: 'School', url: 'https://school.example/3', checkedAt: Date.now() },
+      ],
+    } }));
+    for (const view of ['rentals','cars','jobs']) {
+      await page.locator('.primary a[href="#' + view + '"]').click();
+      await expect(page.locator('.feed a')).toBeVisible();
+      await scan(view);
+    }
     const links = page.locator('footer button');
     await expect(links).toHaveCount(6);
     for (const button of await links.all()) {

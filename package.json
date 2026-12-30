@@ -14,7 +14,8 @@
     "refresh": "node dist/server.cjs --refresh",
     "test:browser": "playwright test",
     "refresh:local": "node dist/server.cjs --local --refresh",
-    "start:local": "NODE_ENV=production node dist/server.cjs --local"
+    "start:local": "NODE_ENV=production node dist/server.cjs --local",
+    "refresh:due": "node dist/server.cjs --local --refresh --due"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
@@ -29,8 +30,7 @@
     "leaflet": "^1.9.4",
     "leaflet-gesture-handling": "^1.2.2",
     "lucide-react": "^0.546.0",
-    "motion": "^12.23.24",
-    "node-cron": "^4.2.1",
+    "proper-lockfile": "^4.1.2",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "react-i18next": "^17.0.8",
@@ -45,7 +45,7 @@
     "@types/express": "^5.0.6",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^22.14.0",
-    "@types/node-cron": "^3.0.11",
+    "@types/proper-lockfile": "^4.1.4",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.0.4",

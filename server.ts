@@ -8,7 +8,9 @@ import os from 'node:os';
 import compression from 'compression';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
-import { districts, refresh, readSnapshot, resolveDistrict } from './server/districts';
+import { runWorker } from './server/worker';
+import { nextCheck } from './server/schedule';
+import { districts, readCache, resolveDistrict } from './server/districts';
 
 dotenv.config({ path: ['.env.local', '.env'], quiet: true });
 const isDev = process.env.NODE_ENV === 'development';
@@ -18,10 +20,15 @@ const file = local ? path.resolve('.local/listings.json') : process.env.DB_FILE 
 const feeds = sources(process.env.LISTING_SOURCES, districts);
 if (local) feeds.push(...localMarkets);
 
-async function runRefresh() {
+const preview = local && process.argv.includes('--cloud-preview') && !!process.env.CODEX_PREVIEW_HOST;
+const auto = process.env.ENABLE_AUTO_REFRESH ?? process.env.ENABLE_DAILY_REFRESH;
+const scheduled = local || (auto === undefined ? !isDev : auto === 'true');
+
+async function runRefresh(onlyDue: boolean) {
   if (local) await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-  const count = await refresh(file, feeds);
-  if (count !== feeds.length) throw new Error('Incomplete feed refresh');
+  const result = await runWorker(file, feeds, onlyDue);
+  console.log('Refresh:', result);
+  if (!onlyDue && result === 'busy') throw new Error('Another refresh is in progress');
 }
 
 async function startServer() {
@@ -32,14 +39,13 @@ async function startServer() {
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     contentSecurityPolicy: isDev ? false : {
       directives: {
-        imgSrc: ["'self'", 'data:', 'https://tile.openstreetmap.org', 'https://images.unsplash.com',
-          'https://picsum.photos', 'https://fastly.picsum.photos'],
+        imgSrc: ["'self'", 'data:', 'https://tile.openstreetmap.org'],
         baseUri: ["'none'"],
         connectSrc: ["'self'"],
         formAction: ["'none'"],
         frameSrc: ["'none'"],
         styleSrc: ["'self'"],
-        // Leaflet sets per-element coordinates, and Motion animates element styles.
+        // Leaflet sets per-element coordinates and dynamic marker positions.
         styleSrcAttr: ["'unsafe-inline'"],
         fontSrc: ["'self'"],
         upgradeInsecureRequests: null,
@@ -57,39 +63,54 @@ async function startServer() {
   app.use(compression());
 
   // No generation or disk I/O on the public request path.
-  let snapshot = await readSnapshot(file, feeds);
-  const reload = setInterval(async () => { snapshot = await readSnapshot(file, feeds); }, 60_000);
-  reload.unref();
-  if (local) {
-    // Never start a second crawl while the previous one is still running.
-    // A restart with a recent snapshot should not re-fetch hundreds of pages.
-    const interval = 12 * 3600_000;
-    const latest = Math.max(0, ...snapshot.map(item => item.checkedAt));
-    async function update() {
-      let delay = interval;
-      try {
-        await runRefresh();
-      } catch (error) {
-        console.error('Local refresh incomplete', (error as Error).message);
-        delay = 3600_000;
-      } finally {
-        snapshot = await readSnapshot(file, feeds);
-        setTimeout(update, delay).unref();
+  let cache = await readCache(file, feeds);
+  let running = false;
+  // The managed preview has a read-only web process. Its separately scheduled
+  // worker has the network configuration required to check providers.
+  async function sync() {
+    if (running) return;
+    running = true;
+    try {
+      cache = await readCache(file, feeds);
+      if (scheduled && !preview && Date.now() >= nextCheck(cache.attempt, feeds.length)) {
+        await runRefresh(true);
+        cache = await readCache(file, feeds);
       }
+    } catch (error) {
+      console.error('Listing sync failed', (error as Error).message);
+      cache = await readCache(file, feeds);
+    } finally {
+      running = false;
     }
-    setTimeout(update, Math.max(0, latest + interval - Date.now())).unref();
-  } else if (process.env.ENABLE_DAILY_REFRESH === 'true') {
-    const { default: cron } = await import('node-cron');
-    cron.schedule('0 3 * * *', () => runRefresh().catch(console.error),
-      { timezone: 'Asia/Dubai', noOverlap: true });
+  }
+  void sync();
+  setInterval(sync, 60_000).unref();
+
+  function scheduleInfo() {
+    const { attempt } = cache;
+    const next = nextCheck(attempt, feeds.length, !preview);
+    return {
+      mode: preview ? 'external' : scheduled ? 'automatic' : 'manual',
+      intervalHours: scheduled ? 12 : null,
+      nextDue: scheduled && next ? new Date(next).toISOString() : null,
+      lastAttempt: attempt ? new Date(attempt.finishedAt).toISOString() : null,
+      succeeded: attempt?.succeeded ?? null,
+      total: feeds.length,
+    };
   }
 
+  app.get('/api/listings', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({
+      listings: cache.listings.filter(item => isCurrent(item)), refresh: scheduleInfo(),
+    });
+  });
   app.get('/api/health', (_req, res) => {
+    const snapshot = cache.listings;
     const latest = Math.max(0, ...snapshot.map(item => item.checkedAt));
     const active = snapshot.filter(item => isCurrent(item));
     const rentals = active.filter(item => item.kind === 'apartment');
     res.set('Cache-Control', 'no-store').json({
-      ok: true, aiEnabled: false, districts: districts.size,
+      refresh: scheduleInfo(), ok: true, aiEnabled: false, districts: districts.size,
       activeListings: active.length,
       jobs: active.filter(item => item.kind === 'job').length,
       cars: active.filter(item => item.kind === 'car').length,
@@ -99,7 +120,7 @@ async function startServer() {
     });
   });
   app.get('/api/districts/:districtId/data', (req, res) => {
-    const result = resolveDistrict(req.params.districtId, snapshot);
+    const result = resolveDistrict(req.params.districtId, cache.listings);
     if (!result) return res.status(404).json({ error: 'Unknown district' });
     res.set('Cache-Control', 'no-store');
     res.set('X-Data-Source', result.source);
@@ -126,7 +147,6 @@ async function startServer() {
   };
   app.use(onError);
   // Only opt into external binding for the owner's authenticated Cloud preview.
-  const preview = local && process.argv.includes('--cloud-preview') && !!process.env.CODEX_PREVIEW_HOST;
   const host = isDev || (local && !preview) ? '127.0.0.1' : '0.0.0.0';
   const server = app.listen(port, host, () => console.log(`Listening on port ${port}`));
   process.once('SIGTERM', () => {
@@ -135,7 +155,7 @@ async function startServer() {
   });
 }
 
-(process.argv.includes('--refresh') ? runRefresh() : startServer()).catch(error => {
+(process.argv.includes('--refresh') ? runRefresh(process.argv.includes('--due')) : startServer()).catch(error => {
   console.error(error.message);
   process.exitCode = 1;
 });

@@ -1,11 +1,11 @@
-import { MotionConfig } from 'motion/react';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
-export default function Modal({ label, onClose, children }: {
-  label: string;
-  onClose: () => void;
-  children: ReactNode;
+export default function Modal({ label, onClose, children, closeId }: {
+  label: string; onClose: () => void; children: ReactNode; closeId?: string;
 }) {
+  const { t } = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current!;
@@ -18,9 +18,11 @@ export default function Modal({ label, onClose, children }: {
     };
   }, []);
   return (
-    <dialog ref={ref} aria-label={label} onCancel={onClose} className="w-screen h-dvh max-w-none max-h-none bg-transparent backdrop:bg-transparent">
-      <div className="fixed inset-0 flex items-center justify-center p-3 sm:p-6 md:p-8">
-        <MotionConfig reducedMotion="user">{children}</MotionConfig>
+    <dialog ref={ref} aria-label={label} onCancel={onClose} className={closeId ? 'reader' : 'information'}
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="sheet">
+        <button className="dismiss" id={closeId} aria-label={t('close')} onClick={onClose}><X size={21} /></button>
+        {children}
       </div>
     </dialog>
   );
