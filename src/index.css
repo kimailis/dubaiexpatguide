@@ -26,6 +26,12 @@
   --accent: #09685f;
   --sun: #ec9965;
   --water: #255d61;
+  --shade: 27 49 45;
+  --glint: rgb(255 255 255 / 30%);
+  --raised: inset 0 1px 0 var(--glint), inset 0 -2px 3px rgb(var(--shade) / 5%),
+    0 1px 2px rgb(var(--shade) / 10%), 0 3px 6px -3px rgb(var(--shade) / 14%);
+  --recessed: inset 0 2px 4px rgb(var(--shade) / 11%), 0 1px 0 var(--glint);
+  --panel: 0 2px 4px rgb(var(--shade) / 6%), 0 12px 28px -12px rgb(var(--shade) / 20%);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -38,6 +44,12 @@
   --accent: #83d5c9;
   --sun: #e9a66e;
   --water: #8fc6c6;
+  --shade: 0 8 12;
+  --glint: rgb(222 245 255 / 10%);
+  --raised: inset 0 1px 0 var(--glint), inset 0 -2px 3px rgb(var(--shade) / 14%),
+    0 1px 2px rgb(var(--shade) / 35%), 0 3px 6px -3px rgb(var(--shade) / 45%);
+  --recessed: inset 0 2px 5px rgb(var(--shade) / 45%), 0 1px 0 var(--glint);
+  --panel: 0 2px 4px rgb(var(--shade) / 20%), 0 12px 28px -12px rgb(var(--shade) / 55%);
 }
 body { background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
 button, select { cursor: pointer; }
@@ -201,6 +213,22 @@ dialog [role=region] h1, dialog [role=region] h2 { overflow-wrap: anywhere; }
 .filters select { min-width: 0; }
 .filters .budget { max-width: 100%; }
 .filters [aria-pressed=true] { font-weight: 650; }
+
+/* Keep elevation on the frame and controls so long lists stay visually quiet. */
+.explorer { box-shadow: var(--panel); }
+.result-heading { box-shadow: inset 0 1px 0 var(--glint), inset 0 -4px 8px -6px rgb(var(--shade) / 18%); }
+.filters .budget, .filters button, .more-listings, dialog select, dialog button[aria-label], dialog a.bg-accent {
+  box-shadow: var(--raised);
+}
+@media (min-width: 651px) {
+  .theme-toggle { box-shadow: var(--raised); }
+  .theme-toggle:active { box-shadow: var(--recessed); }
+}
+.filters .search, .filters .pets[aria-pressed=true], dialog button[aria-pressed=true],
+.filters button:active, .filters .budget:active, .more-listings:active,
+dialog select:active, dialog button[aria-label]:active, dialog a.bg-accent:active {
+  box-shadow: var(--recessed);
+}
 @media (max-height: 480px) {
   .footer-heading { padding-block: 10px; }
   .footer-heading p, .footer-heading > div:first-child { display: none; }
