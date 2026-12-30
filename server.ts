@@ -125,7 +125,10 @@ async function startServer() {
     res.status(status).json({ error: status === 400 ? 'Bad request' : 'Internal server error' });
   };
   app.use(onError);
-  const server = app.listen(port, local || isDev ? '127.0.0.1' : '0.0.0.0', () => console.log(`Listening on port ${port}`));
+  // Only opt into external binding for the owner's authenticated Cloud preview.
+  const preview = local && process.argv.includes('--cloud-preview') && !!process.env.CODEX_PREVIEW_HOST;
+  const host = isDev || (local && !preview) ? '127.0.0.1' : '0.0.0.0';
+  const server = app.listen(port, host, () => console.log(`Listening on port ${port}`));
   process.once('SIGTERM', () => {
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(1), 9000).unref();
