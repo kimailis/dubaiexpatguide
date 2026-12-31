@@ -6,6 +6,7 @@ import { ResourceLink } from './MovingChecklist';
 import { useListings, ListingFeed } from './ListingFeed';
 import Cover from './Cover';
 import SearchField from './SearchField';
+import NativeSelect from './NativeSelect';
 
 const categories = {
   rentals: { kind: 'apartment', tips: ['broker', 'lease', 'power'], prices: [50000, 70000, 90000, 120000, 150000, 200000] },
@@ -34,6 +35,10 @@ function MarketResults({ category, districts, feed }: Props & { feed: ReturnType
   const offers = listings.filter(row => row.kind === kind);
   const groups = kind === 'apartment' ? [...areas] :
     [...new Set(offers.map(row => row.source))].sort().map(source => [source, source]);
+  const groupOptions = groups.map(([id, label]) => ({ id, label }));
+  if (group && !groupOptions.some(option => option.id === group)) groupOptions.unshift({ id: group, label: group });
+  const groupLabel = t('all_' + category);
+  const limitLabel = t(kind === 'car' ? 'max_price' : 'any');
   const terms = query.toLowerCase().trim().split(/\s+/);
   const matches = offers.filter(row => {
     if (group && group !== (kind === 'apartment' ? row.district : row.source)) return false;
@@ -53,21 +58,17 @@ function MarketResults({ category, districts, feed }: Props & { feed: ReturnType
       </Cover>
       <div className="filters market-filters">
         <SearchField label={t('search_' + category)} value={query} onChange={setQuery} inputRef={input} />
-        <label className="filter-select">
+        <label className="filter-select" data-active={!!group}>
           <SlidersHorizontal size={17} />
-          <select aria-label={t('all_' + category)} value={group} onChange={event => setGroup(event.target.value)}>
-            <option value="">{t('all_' + category)}</option>
-            {group && !groups.some(([id]) => id === group) && <option value={group}>{group}</option>}
-            {groups.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
+          <NativeSelect label={groupLabel} value={group} onChange={setGroup}
+            options={[{ id: '', label: groupLabel }, ...groupOptions]} />
         </label>
         {kind !== 'job' &&
-          <label className="filter-select">
-            <select value={budget} aria-label={t(kind === 'car' ? 'max_price' : 'any')}
-              onChange={event => setBudget(event.target.value)}>
-              <option value="">{t(kind === 'car' ? 'max_price' : 'any')}</option>
-              {prices.map(value => <option key={value} value={value}>≤ {value.toLocaleString(i18n.language)} AED</option>)}
-            </select>
+          <label className="filter-select" data-active={!!budget}>
+            <NativeSelect label={limitLabel} value={budget} onChange={setBudget}
+              options={[{ id: '', label: limitLabel }, ...prices.map(price => ({
+                id: String(price), label: '≤ ' + price.toLocaleString(i18n.language) + ' AED',
+              }))]} />
           </label>}
       </div>
       <div className="offers">

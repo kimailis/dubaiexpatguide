@@ -1,4 +1,5 @@
 import SearchField from './components/SearchField';
+import NativeSelect from './components/NativeSelect';
 import MovingChecklist from './components/MovingChecklist';
 import Marketplace from './components/Marketplace';
 import Skyline from './components/Skyline';
@@ -15,7 +16,7 @@ import MapPanel from './components/MapPanel';
 import FooterModal, { type FooterModalType } from './components/FooterModal';
 import {
   Sun, Moon, ArrowDownWideNarrow, Wallet, Check, Map as MapIcon, List, BookOpen, ChevronDown, PawPrint,
-  ChevronRight,
+  ChevronRight, FunnelX,
   MapPinned,
   Briefcase,
   Car,
@@ -100,7 +101,8 @@ export default function App() {
   const filteredDistricts = React.useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return translatedData.filter((d, index) => {
-      if (budget && d.avgRent[size] > Number(budget)) return false;
+      // Zero represents a missing estimate, so it can't satisfy a rent limit.
+      if (budget && (!d.avgRent[size] || d.avgRent[size] > Number(budget))) return false;
       if (pets && (!d.petSituation.allowed || d.petSituation.friendlyRating < 4)) return false;
       return [d.id, d.name, d.arabicName, d.tagline, d.description, districts[index].name,
         ...d.majorAttractions, ...d.companies.map(c => c.name), ...districts[index].companies.map(c => c.name)]
@@ -132,7 +134,8 @@ export default function App() {
     try { localStorage.setItem('theme', dark ? 'light' : 'dark'); } catch { /* Session only. */ }
   };
   const [byRent, setByRent] = useState(false);
-  const displayed = byRent ? [...filteredDistricts].sort((a, b) => a.avgRent[size] - b.avgRent[size]) : filteredDistricts;
+  const displayed = byRent ? [...filteredDistricts].sort((a, b) =>
+    (a.avgRent[size] || Number.MAX_SAFE_INTEGER) - (b.avgRent[size] || Number.MAX_SAFE_INTEGER)) : filteredDistricts;
   const search = React.useRef<HTMLInputElement>(null);
   const reset = () => {
     setByRent(false);
@@ -199,23 +202,19 @@ export default function App() {
             <button aria-label={t(showMap ? 'list' : 'map_view')} className="switch-view" aria-controls="district-results" onClick={() => setShowMap(!showMap)}>
               {showMap ? <List size={18}/> : <MapIcon size={18}/>} <span>{t(showMap ? 'list' : 'map_view')}</span>
             </button>
-            <label className="filter-select rooms">
+            <label className="filter-select rooms" data-active={size !== 'bed1'}>
               <Home size={18} />
-              <select aria-label={t('rooms')} value={size} onChange={event => setSize(event.target.value as typeof size)}>
-                {['studio', 'bed1', 'bed2', 'bed3', 'bed4'].map(id =>
-                  <option key={id} value={id}>
-                    {wide || id === 'studio' ? t('modal_' + id) : t('compact_bed', { count: Number(id.slice(-1)) })}
-                  </option>
-                )}
-              </select>
+              <NativeSelect label={t('rooms')} value={size} onChange={id => setSize(id as typeof size)}
+                options={['studio', 'bed1', 'bed2', 'bed3', 'bed4'].map(id => ({
+                  id, label: wide || id === 'studio' ? t('modal_' + id) : t('compact_bed', { count: Number(id.slice(-1)) }),
+                }))} />
             </label>
-            <label className="filter-select budget">
+            <label className="filter-select budget" data-active={!!budget}>
               <Wallet size={18} />
-              <select aria-label={rentLimit + ' · ' + t('modal_' + size)} value={budget} onChange={e => setBudget(e.target.value)}>
-                <option value="">{rentLimit}</option>
-                {[40000, 55000, 70000, 90000, 110000, 130000, 175000, 225000, 300000].map(price =>
-                  <option key={price} value={price}>≤ {price.toLocaleString(i18n.language)}{wide && ' AED'}</option>)}
-              </select>
+              <NativeSelect label={rentLimit + ' · ' + t('modal_' + size)} value={budget} onChange={setBudget}
+                options={[{ id: '', label: rentLimit }, ...[40000, 55000, 70000, 90000, 110000, 130000, 175000, 225000, 300000].map(price => ({
+                  id: String(price), label: '≤ ' + price.toLocaleString(i18n.language) + (wide ? ' AED' : ''),
+                }))]} />
             </label>
             <button aria-label={petLabel + ' ≥ 4/5'} title={t('map_pet_friendly')} className="pets" aria-pressed={pets} onClick={() => setPets(!pets)}>
               {pets ? <Check size={18}/> : <PawPrint size={18}/>} {petLabel}
@@ -225,7 +224,9 @@ export default function App() {
             <div className="directory">
               <div className="result-heading">
                 <span role="status">{t('verified', { count: displayed.length })}</span>
-                {filtersActive && <button className="reset" onClick={reset}>{t('reset')}</button>}
+                {filtersActive && <button className="reset" onClick={reset} title={t('reset')} aria-label={t('reset')}>
+                  <FunnelX size={18} /><span>{t('reset')}</span>
+                </button>}
                 <button className="sort" aria-label={t('est_year') + ' · ' + t('sort_rent')} aria-pressed={byRent}
                   onClick={() => { setByRent(!byRent); if (!wide) setShowMap(false); }}>
                   <ArrowDownWideNarrow size={15}/> {t('est_year')}
@@ -244,7 +245,9 @@ export default function App() {
                       <span lang="ar" dir="rtl">{dist.arabicName}</span>
                     </div>
                     <div className="rent">
-                      <div>{dist.avgRent[size].toLocaleString(i18n.language)} <small>AED</small></div>
+                      {dist.avgRent[size] > 0
+                        ? <div>{dist.avgRent[size].toLocaleString(i18n.language)} <small>AED</small></div>
+                        : <small className="no-estimate">{t('no_estimate')}</small>}
                       <ChevronRight size={17}/>
                     </div>
                   </a>
@@ -272,7 +275,7 @@ export default function App() {
                 <Photo name={guide.id} lazy />
                 <div>
                   <GuideTitle>{guide.title}</GuideTitle>
-                  <p>{guide.shortDescription}</p>
+                  <p>{wide ? guide.shortDescription : t('guide_preview.' + guide.id, guide.shortDescription)}</p>
                 </div>
                 <ChevronRight size={18} />
               </a>
@@ -286,7 +289,9 @@ export default function App() {
           <div className="footer-links">
             {([['accessibility','app_accessibility'], ['privacy','app_privacy'], ['tax','app_tax_guidelines'],
                ['land','app_land_register'], ['corporate','app_corp_licensing'], ['contact','app_contact']] as const)
-              .map(([id, label]) => <button key={id} onClick={() => setActiveFooterModal(id)}>{t(label)}</button>)}
+              .map(([id, label]) => <button key={id} onClick={() => setActiveFooterModal(id)}>
+                {t(label)} <ChevronRight size={17} />
+              </button>)}
           </div>
         </div>
       </footer>

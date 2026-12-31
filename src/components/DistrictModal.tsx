@@ -105,25 +105,30 @@ export default function DistrictModal({ district, size, onClose }: {
         <h2>{t('modal_annual_avg')}</h2>
         <dl className="rents">
           {Object.entries(district.avgRent).map(([room, value]) =>
-            <div key={room}><dt>{t('modal_' + room)}</dt><dd>{price(value)}</dd></div>)}
+            <div key={room}><dt>{t('modal_' + room)}</dt><dd>{value > 0 ? price(value) : t('no_estimate')}</dd></div>)}
         </dl>
         <ResourceLink id="broker" />
         <h2>{t('modal_curated_live')}</h2>
         {examples.apartments.map(apt =>
-          <a key={apt.id} className="example" href={apt.link} target="_blank" rel="noopener noreferrer">
+          <a key={apt.id} className="example priced" href={apt.link} target="_blank" rel="noopener noreferrer">
             <span><strong>{apt.title}</strong>{apt.locationDetails}
-              <small>{apt.sizeSqFt} ft² · {t('modal_baths')} {apt.bathrooms} · {apt.amenities.join(' · ')}</small>
-              <b>{price(apt.priceAED)} {t('modal_yr')}</b>
-            </span><span>{t('modal_browse')} <ArrowUpRight size={17} /></span>
+              <small className="home-specs">{apt.sizeSqFt.toLocaleString(i18n.language)} ft² · {t('modal_baths', { count: apt.bathrooms })}</small>
+              {!!apt.amenities.length && <small>{apt.amenities.join(', ')}</small>}
+            </span>
+            <b>{price(apt.priceAED)} {t('modal_yr')}</b>
+            <span className="browse">{t('modal_browse')} <ArrowUpRight size={17} /></span>
           </a>)}
       </>}
       {active === 'cars' && <>
         <h2>{t('modal_curated_cars')}</h2>
         {examples.cars.map(car =>
-          <a className="example" key={car.id} href={car.link} target="_blank" rel="noopener noreferrer">
-            <span><strong>{car.title}</strong>{car.year} · {car.mileageKm.toLocaleString(i18n.language)} km · {car.location}
-              <b>{price(car.priceAED)}</b>
-            </span><span>{t('modal_browse')} <ArrowUpRight size={17} /></span>
+          <a className="example priced" key={car.id} href={car.link} target="_blank" rel="noopener noreferrer">
+            <span><strong>{car.title}</strong>
+              {!car.title.includes(String(car.year)) && car.year + ' · '}
+              {car.mileageKm.toLocaleString(i18n.language)} km · {car.location}
+            </span>
+            <b>{price(car.priceAED)}</b>
+            <span className="browse">{t('modal_browse')} <ArrowUpRight size={17} /></span>
           </a>)}
         <ResourceLink id="car" />
       </>}

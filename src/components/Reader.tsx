@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, List } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Modal from './Modal';
+import NativeSelect from './NativeSelect';
 import { Photo } from './Cover';
 
 export default function Reader({ title, subtitle, photo, arabic, tabs, active, change, closeId, onClose, children }: {
@@ -21,10 +22,8 @@ export default function Reader({ title, subtitle, photo, arabic, tabs, active, c
         <p>{t('topics')} <span>{index + 1} / {tabs.length}</span></p>
         <label>
           <List size={20} />
-          <span aria-hidden="true">{index + 1} / {tabs.length}</span>
-          <select aria-label={t('topics')} value={active} onChange={event => change(event.target.value)}>
-            {tabs.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
-          </select>
+          <NativeSelect label={t('topics')} value={active} options={tabs} onChange={change} />
+          <span className="topic-index" aria-hidden="true">{index + 1} / {tabs.length}</span>
           <ChevronDown size={18} />
         </label>
         {tabs.map(tab =>
@@ -33,7 +32,7 @@ export default function Reader({ title, subtitle, photo, arabic, tabs, active, c
           </button>)}
       </nav>
       <div key={active} ref={panel} tabIndex={0} role="region" aria-label={tabs[index]?.label} className="reading">
-        <header className="reader-cover">
+        <header className={subtitle || arabic ? 'reader-cover' : 'reader-cover compact'}>
           <Photo name={photo ?? 'districts'} />
           <div>
             <h1>{title}</h1>

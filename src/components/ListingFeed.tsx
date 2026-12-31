@@ -79,14 +79,14 @@ export function ListingFeed({ rows, title, areas }: {
       {rows.slice(0, limit).map(item => (
         <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer">
           <span className="provider">{[areas?.get(item.district), item.source].filter(Boolean).join(' · ')}</span>
-          <strong lang="en">{item.title}</strong>
-          {item.priceAED && <b>{item.priceAED.toLocaleString(i18n.language)} AED
-            {item.kind === 'apartment' && ' ' + t('modal_yr')}
+          <strong lang="en">{item.kind === 'apartment' ? item.title.replace(/\s*\|\s*/g, ', ') : item.title}</strong>
+          {item.priceAED && <b><span>{item.priceAED.toLocaleString(i18n.language)} AED
+            {item.kind === 'apartment' && ' ' + t('modal_yr')}</span>
             {item.vatIncluded !== undefined && <small>{t(item.vatIncluded ? 'vat_included' : 'vat_extra')}</small>}
           </b>}
-          <small>
-            {item.updatedAt && <>{t('updated')} {date.format(item.updatedAt)} · </>}
-            {t('checked')} <time dateTime={new Date(item.checkedAt).toISOString()}>{date.format(item.checkedAt)}</time>
+          <small className="listing-dates">
+            {!!item.updatedAt && <span>{t('updated')} <time dateTime={new Date(item.updatedAt).toISOString()}>{date.format(item.updatedAt)}</time></span>}
+            <span>{t('checked')} <time dateTime={new Date(item.checkedAt).toISOString()}>{date.format(item.checkedAt)}</time></span>
           </small>
           <ArrowUpRight size={20} />
         </a>

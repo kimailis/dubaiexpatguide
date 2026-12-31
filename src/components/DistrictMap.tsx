@@ -229,7 +229,8 @@ export default function DistrictMap({ districts, size, activeDistrict, onHoverDi
       {active && (
         <div ref={preview} className="map-summary absolute bottom-7 left-4 z-10 hidden lg:block bg-surface p-4 rounded-lg shadow-md">
           <strong>{active.name}</strong>
-          <p className="text-sm text-muted">{t('modal_' + size)} · {active.avgRent[size].toLocaleString(i18n.language)} AED {t('modal_yr')}</p>
+          <p className="text-sm text-muted">{t('modal_' + size)} · {active.avgRent[size] > 0
+            ? active.avgRent[size].toLocaleString(i18n.language) + ' AED ' + t('modal_yr') : t('no_estimate')}</p>
           <p className="text-sm text-muted">{t('map_pet_friendly')} · {active.petSituation.friendlyRating}/5</p>
         </div>
       )}

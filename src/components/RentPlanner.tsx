@@ -4,7 +4,7 @@ import { Calculator } from 'lucide-react';
 
 export default function RentPlanner({ estimate }: { estimate: number }) {
   const { t, i18n } = useTranslation();
-  const [rent, setRent] = useState(String(estimate));
+  const [rent, setRent] = useState(estimate > 0 ? String(estimate) : '');
   const [extras, setExtras] = useState('0');
   const [payments, setPayments] = useState(4);
   const valid = (value: string) => /^\d{1,9}$/.test(value);
@@ -13,10 +13,10 @@ export default function RentPlanner({ estimate }: { estimate: number }) {
   return (
     <section className="planner">
       <h2><Calculator size={20} />{t('rent_plan')}</h2>
-      <p>{t('plan_help')}</p>
+      <p>{t(estimate > 0 ? 'plan_help' : 'plan_quote')}</p>
       <div className="money-fields">
         <label>{t('modal_annual_rent')} (AED)
-          <input type="text" inputMode="numeric" maxLength={9} value={rent} aria-invalid={!valid(rent) || !Number(rent)}
+          <input type="text" inputMode="numeric" maxLength={9} value={rent} aria-invalid={!!rent && (!valid(rent) || !Number(rent))}
             onChange={event => setRent(event.target.value)} />
         </label>
         <label>{t('extras')} (AED)
@@ -37,7 +37,7 @@ export default function RentPlanner({ estimate }: { estimate: number }) {
         {ready ? <>
           <span>{t('monthly')}<strong>{amount(Number(rent) / 12)}</strong></span>
           <span>{t('upfront')}<strong>{amount(Number(rent) / payments + Number(extras))}</strong></span>
-        </> : t('invalid_plan')}
+        </> : !rent && valid(extras) ? null : t('invalid_plan')}
       </output>
     </section>
   );
