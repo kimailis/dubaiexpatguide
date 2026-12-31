@@ -68,6 +68,27 @@ test('mobile rental and car examples keep the price and action below full width 
   await expect(page.locator('dialog')).toHaveCount(0);
 });
 
+test('the result count and rent sort label fit beside reset at 320px in every language', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.budget select').selectOption('300000');
+  const heading = page.locator('.directory .result-heading');
+  for (const lang of ['en', 'de', 'fr', 'es', 'ru']) {
+    await page.locator('.language select').selectOption(lang);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    await page.evaluate(() => document.fonts.ready);
+    const wrapped = await heading.locator('[role="status"], .sort').evaluateAll(labels =>
+      labels.filter(label => {
+        const text = document.createRange();
+        text.selectNodeContents(label);
+        return text.getBoundingClientRect().height > parseFloat(getComputedStyle(label).lineHeight) * 1.5;
+      }).map(label => label.textContent));
+    expect(wrapped, lang).toEqual([]);
+    const targetSize = await heading.locator('.reset').evaluate((button: HTMLButtonElement) =>
+      Math.min(button.offsetWidth, button.offsetHeight));
+    expect(targetSize, lang).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test('missing rent estimates sort last, do not pass a budget and allow a manual quote', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rooms select').selectOption('bed3');

@@ -322,7 +322,8 @@ footer .wrap { justify-content: space-between; gap: 32px; }
 @media (max-width: 355px) {
   .district-filters .select-value { font-size: 13px; }
   .filters { gap: 6px; }
-  .directory .result-heading { padding-inline: 10px; }
+  .directory .result-heading { padding-inline: 10px; gap: 0; font-size: 14px; }
+  .directory .sort { gap: 4px; }
   .district-list a { padding-inline: 10px; }
   .rent svg { display: none; }
 }
