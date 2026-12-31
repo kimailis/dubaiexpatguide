@@ -41,3 +41,4 @@
 .map-view .map-summary { bottom: 52px; pointer-events: none; }
 .map-view .pin-caption { font-size: 12px; padding: 3px 6px; letter-spacing: -.01em; border-radius: 5px; }
 .map-view .selected .pin-caption { background: var(--ink); color: var(--surface); }
+.map-status { display: flex; flex-wrap: wrap; align-content: center; padding: 18px; height: 100%; align-items: center; justify-content: center; gap: 12px; color: var(--muted); background: var(--wash); }

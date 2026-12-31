@@ -614,7 +614,7 @@
   {
     "id": "property",
     "title": "Immobilienvermietung",
-    "shortDescription": "Navigieren in Ejari, Schecks, Maklergebühren und Mieterrechten.",
+    "shortDescription": "Mieterhöhung prüfen, Reparaturen klären und Mietvertrag registrieren.",
     "icon": "Home",
     "tabs": [
       {
@@ -624,11 +624,24 @@
         "sections": [
           {
             "heading": "Mieterrechte",
-            "content": "Die Real Estate Regulatory Agency (RERA) regelt das Vermieter-Mieter-Verhältnis stark, um Stabilität zu gewährleisten.",
-            "bullets": [
-              "Räumungsbescheid: Ein Vermieter KANN Sie NICHT aus einer Laune heraus zum Verlassen auffordern. Sie müssen eine Kündigungsfrist von 12 Monaten schriftlich per Notar oder Einschreiben einreichen, und zwar nur aus bestimmten Gründen (z. B. Verkauf, Einzug).",
-              "Mieterhöhungen: Wird ausschließlich durch den RERA-Mietrechner ermittelt. Wenn Sie unter dem Marktpreis zahlen, können sie nur um einen begrenzten Prozentsatz (maximal 5–20 %) erhöht werden.",
-              "Wartung: Gemäß Vereinbarung (und Vertrag) übernimmt der Vermieter größere Reparaturen (über 500 AED), während der Mieter kleinere Verschleißkosten übernimmt."
+            "content": "Bewahren Sie den Mietvertrag, die Ejari-Bescheinigung und Zahlungsbelege zusammen auf.",
+            "listItems": [
+              {
+                "title": "Mieterhöhungen",
+                "description": "Vergleichen Sie die neue Miete mit dem Mietindex des Dubai Land Department. Halten Sie das Ergebnis und das Eingangsdatum des Angebots fest.",
+                "link": {
+                  "text": "Mietindex prüfen",
+                  "url": "https://dubailand.gov.ae/en/eservices/rental-index-overview/rental-index/"
+                }
+              },
+              {
+                "title": "Reparaturen",
+                "description": "Prüfen Sie die Instandhaltungsklausel, bevor Sie Kosten übernehmen. Melden Sie Schäden schriftlich und bewahren Sie datierte Fotos und Rechnungen auf."
+              },
+              {
+                "title": "Räumungsaufforderung",
+                "description": "Bewahren Sie das Original mit Zustelldatum auf. Gründe und Fristen hängen vom Einzelfall ab. Bei Fragen hilft das Rental Disputes Center."
+              }
             ]
           }
         ]
@@ -640,13 +653,16 @@
         "sections": [
           {
             "heading": "Schecks und Ejari",
-            "content": "Der typische Prozess zur Sicherung einer Wohnung in Dubai.",
+            "content": "Überprüfen Sie Makler, Eigentümer und Zahlungsempfänger, bevor Sie einen Scheck übergeben.",
             "bullets": [
-              "Angebot und Anzahlung: Sie hinterlegen eine Kaution in Höhe von 5 %, um die Immobilie vom Markt zu nehmen.",
-              "Mietvertrag und Schecks: Sie unterzeichnen den Vertrag und übergeben vordatierte Schecks (normalerweise 1, 2, 4 oder manchmal bis zu 12). Das Abprallen von Schecks ist eine schwere Straftat.",
-              "Ejari: Sie bringen den unterzeichneten Vertrag zu einem Schreibzentrum, um ihn im staatlichen Ejari-System zu registrieren (ca. 220 AED). Dies ist erforderlich, um Wasser und Strom zu aktivieren.",
-              "DEWA: Einrichtungskaution für Wasser und Strom (2.000 AED für Wohnungen, 4.000 AED für Villen)."
-            ]
+              "Halten Sie Miete, Kaution, Gebühren und Zahlungstermine schriftlich fest. Verlangen Sie für jede Zahlung eine Quittung.",
+              "Klären Sie, wer den Vertrag bei Ejari registriert. Prüfen Sie Wohnungsnummer und Vertragsdaten auf der Bescheinigung.",
+              "Klären Sie die Anmeldung von Strom und Wasser und ob die Kühlung separat abgerechnet wird."
+            ],
+            "link": {
+              "text": "Mietvertrag bei Ejari registrieren oder verlängern",
+              "url": "https://dubailand.gov.ae/en/eservices/register-renew-tenancy-contract/"
+            }
           },
           {
             "heading": "Die kurzfristige Strategie",

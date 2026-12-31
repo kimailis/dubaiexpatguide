@@ -32,10 +32,10 @@ export default function FooterModal({ type, onClose }: FooterModalProps) {
         <div className="space-y-6 text-muted leading-relaxed">
           <p>{t('footer_setup_dld_body', 'The Dubai Land Department (DLD) provides a highly digitized, secure, and transparent registry system for all real estate transactions across the Emirate.')}</p>
           
-          <h3 className="font-serif font-bold text-ink text-lg pb-2">{t('footer_setup_rera', 'The Real Estate Regulatory Agency (RERA)')}</h3>
+          <h3 className="font-semibold text-ink text-lg pb-2">{t('footer_setup_rera', 'The Real Estate Regulatory Agency (RERA)')}</h3>
           <p>{t('footer_setup_rera_body', 'Operating under the DLD, RERA sets policies, regulates the market, and licenses real estate agents (who must carry a valid RERA ID), ensuring consumer protection.')}</p>
           
-          <h3 lang="en" className="font-serif font-bold text-ink text-lg pb-2">Title Deeds & Oqood</h3>
+          <h3 lang="en" className="font-semibold text-ink text-lg pb-2">Title Deeds & Oqood</h3>
           <ul className="list-disc pl-5 space-y-2">
             <li>{t('footer_setup_dld_b1', 'The official proof of ownership for completed (ready) properties.')}</li>
             <li>{t('footer_setup_dld_b2', 'The official registration for off-plan properties (under construction) to secure buyer rights.')}</li>
@@ -57,13 +57,13 @@ export default function FooterModal({ type, onClose }: FooterModalProps) {
         <div className="space-y-6 text-muted leading-relaxed">
           <p>{t('footer_setup_intro', 'Dubai offers two primary jurisdictions for corporate structuring: Mainland and Free Zone. Each serves distinct operational goals.')}</p>
           
-          <h3 className="font-serif font-bold text-ink text-lg pb-2">{t('footer_setup_mainland', 'Mainland (DED)')}</h3>
+          <h3 className="font-semibold text-ink text-lg pb-2">{t('footer_setup_mainland', 'Mainland (DED)')}</h3>
           <p>{t('footer_setup_mainland_body', 'Regulated by the Department of Economy and Tourism (DET), Mainland companies can trade directly anywhere in the UAE market without restrictions. Recent legal changes allow 100% foreign ownership for most commercial and industrial activities.')}</p>
           
-          <h3 className="font-serif font-bold text-ink text-lg pb-2">{t('footer_setup_freezone', 'Free Zones')}</h3>
+          <h3 className="font-semibold text-ink text-lg pb-2">{t('footer_setup_freezone', 'Free Zones')}</h3>
           <p>{t('footer_setup_freezone_body', 'Free zones (e.g., DMCC, DIFC, JAFZA) cater specifically to international business, offering 100% foreign ownership without DET intervention, dedicated infrastructure, and industry-specific networking. However, to trade physical goods locally, a local distributor is usually needed.')}</p>
   
-          <h3 className="font-serif font-bold text-ink text-lg pb-2">{t('footer_setup_steps', 'Key Steps')}</h3>
+          <h3 className="font-semibold text-ink text-lg pb-2">{t('footer_setup_steps', 'Key Steps')}</h3>
           <ul className="list-decimal pl-5 space-y-2">
             <li>{t('footer_setup_s1', 'Select business activity & jurisdiction.')}</li>
             <li>{t('footer_setup_s2', 'Register trade name & apply for initial approval.')}</li>
@@ -95,7 +95,7 @@ export default function FooterModal({ type, onClose }: FooterModalProps) {
       renderContent: () => (
         <div className="space-y-6 text-muted leading-relaxed">
           <p>{t('footer_accessibility_body')}</p>
-          <h3 className="font-serif font-bold text-ink text-lg pb-2">{t('footer_accessibility_measures')}</h3>
+          <h3 className="font-semibold text-ink text-lg pb-2">{t('footer_accessibility_measures')}</h3>
           <ul className="list-disc pl-5 space-y-2">
             <li>{t('footer_accessibility_m1')}</li>
             <li>{t('footer_accessibility_m2')}</li>
@@ -112,7 +112,7 @@ export default function FooterModal({ type, onClose }: FooterModalProps) {
       renderContent: () => (
         <div className="space-y-6 text-muted leading-relaxed">
           <p>{t('footer_privacy_body')}</p>
-          <h3 lang="en" className="font-serif font-bold text-ink text-lg pb-2">Limitations of Liability</h3>
+          <h3 lang="en" className="font-semibold text-ink text-lg pb-2">Limitations of Liability</h3>
           <p>{t('footer_tcs_body', 'The information provided on this website is for general informational purposes only... ')}</p>
         </div>
       ),

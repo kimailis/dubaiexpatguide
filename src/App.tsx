@@ -2,41 +2,26 @@ import SearchField from './components/SearchField';
 import MovingChecklist from './components/MovingChecklist';
 import Marketplace from './components/Marketplace';
 import Skyline from './components/Skyline';
+import Cover, { Photo } from './components/Cover';
+import DistrictArt from './components/DistrictArt';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { districts, languages, switchLanguage } from './i18n';
 import type { District } from './types';
 import type { GuideArticle } from './guideData';
-import type { FooterModalType } from './components/FooterModal';
+import DistrictModal from './components/DistrictModal';
+import GuideModal from './components/GuideModal';
+import MapPanel from './components/MapPanel';
+import FooterModal, { type FooterModalType } from './components/FooterModal';
 import {
   Sun, Moon, ArrowDownWideNarrow, Wallet, Check, Map as MapIcon, List, BookOpen, ChevronDown, PawPrint,
   ChevronRight,
   MapPinned,
   Briefcase,
-  Scale,
-  HeartPulse,
-  GraduationCap,
   Car,
   Home,
-  Lightbulb,
-  ShoppingBag,
   Globe2
 } from 'lucide-react';
-const DistrictMap = React.lazy(() => import('./components/DistrictMap'));
-const DistrictModal = React.lazy(() => import('./components/DistrictModal'));
-const GuideModal = React.lazy(() => import('./components/GuideModal'));
-const FooterModal = React.lazy(() => import('./components/FooterModal'));
-
-const iconMap: Record<string, React.ReactNode> = {
-  Briefcase: <Briefcase className="w-5 h-5 text-accent" />,
-  HeartPulse: <HeartPulse className="w-5 h-5 text-accent" />,
-  GraduationCap: <GraduationCap className="w-5 h-5 text-accent" />,
-  Car: <Car className="w-5 h-5 text-accent" />,
-  Home: <Home className="w-5 h-5 text-accent" />,
-  Scale: <Scale className="w-5 h-5 text-accent" />,
-  Lightbulb: <Lightbulb className="w-5 h-5 text-accent" />,
-  ShoppingBag: <ShoppingBag className="w-5 h-5 text-accent" />,
-};
 
 const navigation = [
   ['areas', MapPinned], ['rentals', Home], ['jobs', Briefcase], ['cars', Car], ['guides', BookOpen],
@@ -140,7 +125,7 @@ export default function App() {
   });
   React.useLayoutEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0e1c23' : '#faf8f2');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0d171e' : '#f5f7f9');
   }, [dark]);
   const toggleTheme = () => {
     setDark(!dark);
@@ -158,6 +143,8 @@ export default function App() {
     search.current?.focus();
   };
   const filtersActive = searchQuery || budget || pets || size !== 'bed1';
+  const rentLimit = t(wide ? 'any' : 'compact_limit');
+  const petLabel = t(wide ? 'map_pet_friendly' : 'compact_pets');
 
   return (
     <div className="shell">
@@ -170,7 +157,7 @@ export default function App() {
               <circle cx="20" cy="17" r="8" fill="var(--sun)" />
               <path stroke="var(--paper)" fill="none" strokeWidth="2" d="M2 28q9-4 18 0t18 0M2 34q9-4 18 0t18 0" />
             </svg>
-            <span>Dubai <em>Expat Guide</em></span>
+            <span>Dubai <span>Expat Guide</span></span>
           </a>
           <nav ref={nav} className="primary" aria-label={t('navigation')}>
             {navigation.map(([id, Icon]) =>
@@ -199,44 +186,42 @@ export default function App() {
           </button>
         </div>
       </header>
-      {languageError && <p role="alert">{t('load_error')}</p>}
+      {languageError && <p className="language-error" role="alert">{t('load_error')}</p>}
       <main id="main" tabIndex={-1} className="wrap" ref={main}>
         {page === 'areas' && <>
-        <section className="intro">
-          <div>
-            <h1>{t('headline').split(/(Dubai|Dubaï|Дубае)/).map((part, i) =>
-              i % 2 ? <em key={i}>{part}</em> : part)}</h1>
-            <p>{t('intro')}</p>
-          </div>
-          <Skyline />
-        </section>
+        <Cover name="districts">
+          <h1>{t('headline')}</h1>
+          <p>{t('intro')}</p>
+        </Cover>
         <section aria-label={t('directory')}>
-          <div className="filters">
-            <SearchField label={t('search')} inputRef={search} value={searchQuery} onChange={setSearchQuery} />
+          <div className="filters district-filters">
+            <SearchField label={t(wide ? 'search' : 'compact_search')} inputRef={search} value={searchQuery} onChange={setSearchQuery} />
+            <button aria-label={t(showMap ? 'list' : 'map_view')} className="switch-view" aria-controls="district-results" onClick={() => setShowMap(!showMap)}>
+              {showMap ? <List size={18}/> : <MapIcon size={18}/>} <span>{t(showMap ? 'list' : 'map_view')}</span>
+            </button>
             <label className="filter-select rooms">
               <Home size={18} />
               <select aria-label={t('rooms')} value={size} onChange={event => setSize(event.target.value as typeof size)}>
                 {['studio', 'bed1', 'bed2', 'bed3', 'bed4'].map(id =>
-                  <option key={id} value={id}>{t('modal_' + id)}</option>
+                  <option key={id} value={id}>
+                    {wide || id === 'studio' ? t('modal_' + id) : t('compact_bed', { count: Number(id.slice(-1)) })}
+                  </option>
                 )}
               </select>
             </label>
             <label className="filter-select budget">
               <Wallet size={18} />
-              <select aria-label={t('any') + ' · ' + t('modal_' + size)} value={budget} onChange={e => setBudget(e.target.value)}>
-                <option value="">{t('any')}</option>
+              <select aria-label={rentLimit + ' · ' + t('modal_' + size)} value={budget} onChange={e => setBudget(e.target.value)}>
+                <option value="">{rentLimit}</option>
                 {[40000, 55000, 70000, 90000, 110000, 130000, 175000, 225000, 300000].map(price =>
-                  <option key={price} value={price}>≤ {price.toLocaleString(i18n.language)} AED</option>)}
+                  <option key={price} value={price}>≤ {price.toLocaleString(i18n.language)}{wide && ' AED'}</option>)}
               </select>
             </label>
-            <button aria-label={t('map_pet_friendly') + ' ≥ 4/5'} className="pets" aria-pressed={pets} onClick={() => setPets(!pets)}>
-              {pets ? <Check size={18}/> : <PawPrint size={18}/>} {t('map_pet_friendly')}
-            </button>
-            <button aria-label={t(showMap ? 'list' : 'map_view')} className="switch-view" onClick={() => setShowMap(!showMap)}>
-              {showMap ? <List size={18}/> : <MapIcon size={18}/>} <span>{t(showMap ? 'list' : 'map_view')}</span>
+            <button aria-label={petLabel + ' ≥ 4/5'} title={t('map_pet_friendly')} className="pets" aria-pressed={pets} onClick={() => setPets(!pets)}>
+              {pets ? <Check size={18}/> : <PawPrint size={18}/>} {petLabel}
             </button>
           </div>
-          <div className="explorer" data-map={showMap} onMouseLeave={() => setHoveredDistrict(null)}>
+          <div id="district-results" className="explorer" data-map={showMap} onMouseLeave={() => setHoveredDistrict(null)}>
             <div className="directory">
               <div className="result-heading">
                 <span role="status">{t('verified', { count: displayed.length })}</span>
@@ -253,7 +238,8 @@ export default function App() {
                     className={hoveredDistrict?.id === dist.id ? 'highlight' : ''}
                     onMouseEnter={() => setHoveredDistrict(dist)}
                     onFocus={() => setHoveredDistrict(dist)} onBlur={() => setHoveredDistrict(null)}>
-                    <div>
+                    <DistrictArt id={dist.id} />
+                    <div className="district-title">
                       <h2>{dist.name}</h2>
                       <span lang="ar" dir="rtl">{dist.arabicName}</span>
                     </div>
@@ -266,26 +252,29 @@ export default function App() {
               </div>
             </div>
             <div className="map-view">
-              <React.Suspense fallback={<p role="status">{t('loading')}</p>}>
-                {(wide || showMap) && <DistrictMap districts={filteredDistricts} size={size} activeDistrict={hoveredDistrict}
-                  onHoverDistrict={setHoveredDistrict} onSelectDistrict={openDistrict} />}
-              </React.Suspense>
+              {(wide || showMap) && <MapPanel districts={filteredDistricts} size={size} activeDistrict={hoveredDistrict}
+                onHoverDistrict={setHoveredDistrict} onSelectDistrict={openDistrict} />}
               {!displayed.length && <p className="empty-map">{t('no_properties')}</p>}
             </div>
           </div>
         </section>
         </>}
-        {page !== 'areas' && page !== 'guides' && <Marketplace key={page} category={page} districts={translatedData} />}
+        {page !== 'areas' && page !== 'guides' && <Marketplace category={page} districts={translatedData} />}
         {(page === 'areas' || page === 'guides') && <section id="guides">
-          {page === 'guides' ? <h1>{t('app_essential_guides')}</h1> : <h2>{t('app_essential_guides')}</h2>}
+          {page === 'guides' ? <Cover name="guides">
+            <h1>{t('app_essential_guides')}</h1>
+            <p>{t('guide_intro')}</p>
+          </Cover> : <h2>{t('app_essential_guides')}</h2>}
           <MovingChecklist />
           <div className="articles">
             {translatedGuidesData.map(guide => (
               <a key={guide.id} href={`#guide/${guide.id}`}>
-                <span>{iconMap[guide.icon] || <Lightbulb size={20} />}</span>
+                <Photo name={guide.id} lazy />
+                <div>
+                  <GuideTitle>{guide.title}</GuideTitle>
+                  <p>{guide.shortDescription}</p>
+                </div>
                 <ChevronRight size={18} />
-                <GuideTitle>{guide.title}</GuideTitle>
-                <p>{guide.shortDescription}</p>
               </a>
             ))}
           </div>
@@ -293,33 +282,17 @@ export default function App() {
       </main>
       <footer>
         <div className="wrap">
-          <p>{t('app_copyright')}</p>
-          {([['accessibility','app_accessibility'], ['privacy','app_privacy'], ['tax','app_tax_guidelines'],
-             ['land','app_land_register'], ['corporate','app_corp_licensing'], ['contact','app_contact']] as const)
-            .map(([id, label]) => <button key={id} onClick={() => setActiveFooterModal(id)}>{t(label)}</button>)}
+          <div className="footer-brand"><Skyline /><p>{t('app_copyright')}</p></div>
+          <div className="footer-links">
+            {([['accessibility','app_accessibility'], ['privacy','app_privacy'], ['tax','app_tax_guidelines'],
+               ['land','app_land_register'], ['corporate','app_corp_licensing'], ['contact','app_contact']] as const)
+              .map(([id, label]) => <button key={id} onClick={() => setActiveFooterModal(id)}>{t(label)}</button>)}
+          </div>
         </div>
       </footer>
-      <React.Suspense fallback={<p role="status" className="fixed top-1/2 left-1/2 bg-surface p-4 z-50">{t('loading')}</p>}>
-        {selectedDistrict && (
-          <DistrictModal
-            key={selectedDistrict.id} district={selectedDistrict} size={size}
-            onClose={closeDetails}
-          />
-        )}
-        {selectedGuide && (
-          <GuideModal
-            key={selectedGuide.id} guide={selectedGuide}
-            onClose={closeDetails}
-          />
-        )}
-        {activeFooterModal && (
-          <FooterModal
-            type={activeFooterModal}
-            onClose={() => setActiveFooterModal(null)}
-          />
-        )}
-      </React.Suspense>
-
+      {selectedDistrict && <DistrictModal key={selectedDistrict.id} district={selectedDistrict} size={size} onClose={closeDetails} />}
+      {selectedGuide && <GuideModal key={selectedGuide.id} guide={selectedGuide} onClose={closeDetails} />}
+      {activeFooterModal && <FooterModal type={activeFooterModal} onClose={() => setActiveFooterModal(null)} />}
     </div>
   );
 }

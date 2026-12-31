@@ -614,7 +614,7 @@
   {
     "id": "property",
     "title": "Alquiler de propiedades",
-    "shortDescription": "Navegando por Ejari, cheques, comisiones de corretaje y derechos de los inquilinos.",
+    "shortDescription": "Comprueba las subidas de alquiler, acuerda las reparaciones y registra el contrato.",
     "icon": "Home",
     "tabs": [
       {
@@ -624,11 +624,24 @@
         "sections": [
           {
             "heading": "Derechos del inquilino",
-            "content": "La Agencia Reguladora de Bienes Raíces (RERA) regula en gran medida la relación entre propietario e inquilino para garantizar la estabilidad.",
-            "bullets": [
-              "Aviso de desalojo: Un propietario NO PUEDE pedirle que se vaya por capricho. Deben proporcionar un aviso por escrito con 12 meses de antelación, entregado a través de notario público o correo certificado, y solo por motivos específicos (por ejemplo, venta, mudanza).",
-              "Aumentos de alquiler: determinados estrictamente por la Calculadora de alquiler de RERA. Si paga por debajo de la tasa del mercado, solo pueden aumentar en un porcentaje limitado (5-20 % como máximo).",
-              "Mantenimiento: Por convención (y contrato), el propietario se encarga de las reparaciones importantes (más de 500 AED), mientras que el inquilino asume los costes menores de desgaste."
+            "content": "Guarda juntos el contrato firmado, el certificado de Ejari y los recibos.",
+            "listItems": [
+              {
+                "title": "Subidas de alquiler",
+                "description": "Compara la propuesta con el índice del Dubai Land Department. Guarda el resultado y la fecha en que recibiste la oferta de renovación.",
+                "link": {
+                  "text": "Consultar el índice de alquileres",
+                  "url": "https://dubailand.gov.ae/en/eservices/rental-index-overview/rental-index/"
+                }
+              },
+              {
+                "title": "Reparaciones",
+                "description": "Revisa la cláusula de mantenimiento antes de asumir gastos. Comunica los daños por escrito y guarda fotos fechadas y facturas."
+              },
+              {
+                "title": "Aviso de desalojo",
+                "description": "Conserva el aviso original y la fecha de entrega. Los motivos y plazos dependen de la situación. Consulta al Rental Disputes Center si tienes dudas."
+              }
             ]
           }
         ]
@@ -640,13 +653,16 @@
         "sections": [
           {
             "heading": "Cheques y Ejari",
-            "content": "El proceso típico para conseguir un apartamento en Dubai.",
+            "content": "Comprueba la identidad del agente, el propietario y el beneficiario antes de entregar un cheque.",
             "bullets": [
-              "Oferta y depósito: Usted realiza un depósito de seguridad del 5% para retirar la propiedad del mercado.",
-              "Contrato de arrendamiento y cheques: usted firma el contrato y entrega cheques posfechados (generalmente 1, 2, 4 o, a veces, hasta 12). El rebote de cheques es un delito grave.",
-              "Ejari: llevas el contrato firmado a un centro de mecanografía para registrarlo en el sistema gubernamental Ejari (aproximadamente 220 AED). Esto es necesario para activar el agua y la electricidad.",
-              "DEWA: Depósito de instalación para agua y electricidad (2000 AED para apartamentos, 4000 AED para villas)."
-            ]
+              "Anota el alquiler, la fianza, los gastos y las fechas de pago. Pide un recibo por cada pago.",
+              "Acuerda quién registrará el contrato en Ejari. Comprueba el número de la vivienda y las fechas en el certificado.",
+              "Confirma cómo dar de alta los suministros y si el aire acondicionado se factura aparte."
+            ],
+            "link": {
+              "text": "Registrar o renovar el contrato en Ejari",
+              "url": "https://dubailand.gov.ae/en/eservices/register-renew-tenancy-contract/"
+            }
           },
           {
             "heading": "La estrategia a corto plazo",

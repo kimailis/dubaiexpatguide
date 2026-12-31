@@ -4,6 +4,7 @@ import { Clock3, SlidersHorizontal } from 'lucide-react';
 import type { District } from '../types';
 import { ResourceLink } from './MovingChecklist';
 import { useListings, ListingFeed } from './ListingFeed';
+import Cover from './Cover';
 import SearchField from './SearchField';
 
 const categories = {
@@ -13,9 +14,17 @@ const categories = {
 } as const;
 export type Category = keyof typeof categories;
 
-export default function Marketplace({ category, districts }: { category: Category; districts: District[] }) {
+type Props = { category: Category; districts: District[] };
+
+// All three tabs use the same snapshot. Reset the filters without refetching it.
+export default function Marketplace(props: Props) {
+  const feed = useListings('/api/listings');
+  return <MarketResults key={props.category} {...props} feed={feed} />;
+}
+
+function MarketResults({ category, districts, feed }: Props & { feed: ReturnType<typeof useListings> }) {
   const { t, i18n } = useTranslation();
-  const { refresh, listings, state, reload } = useListings('/api/listings');
+  const { refresh, listings, state, reload } = feed;
   const { kind, tips, prices } = categories[category];
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('');
@@ -38,30 +47,32 @@ export default function Marketplace({ category, districts }: { category: Categor
   const reset = () => { setQuery(''); setGroup(''); setBudget(''); input.current?.focus(); };
   return (
     <div className="market">
-      <div>
+      <Cover name={category}>
         <h1>{t('title_' + category)}</h1>
-        <p className="subtitle">{t('intro_' + category)}</p>
-        <div className="filters market-filters">
-          <SearchField label={t('search_' + category)} value={query} onChange={setQuery} inputRef={input} />
+        <p>{t('intro_' + category)}</p>
+      </Cover>
+      <div className="filters market-filters">
+        <SearchField label={t('search_' + category)} value={query} onChange={setQuery} inputRef={input} />
+        <label className="filter-select">
+          <SlidersHorizontal size={17} />
+          <select aria-label={t('all_' + category)} value={group} onChange={event => setGroup(event.target.value)}>
+            <option value="">{t('all_' + category)}</option>
+            {group && !groups.some(([id]) => id === group) && <option value={group}>{group}</option>}
+            {groups.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        {kind !== 'job' &&
           <label className="filter-select">
-            <SlidersHorizontal size={17} />
-            <select aria-label={t('all_' + category)} value={group} onChange={event => setGroup(event.target.value)}>
-              <option value="">{t('all_' + category)}</option>
-              {group && !groups.some(([id]) => id === group) && <option value={group}>{group}</option>}
-              {groups.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            <select value={budget} aria-label={t(kind === 'car' ? 'max_price' : 'any')}
+              onChange={event => setBudget(event.target.value)}>
+              <option value="">{t(kind === 'car' ? 'max_price' : 'any')}</option>
+              {prices.map(value => <option key={value} value={value}>≤ {value.toLocaleString(i18n.language)} AED</option>)}
             </select>
-          </label>
-          {kind !== 'job' &&
-            <label className="filter-select">
-              <select value={budget} aria-label={t(kind === 'car' ? 'max_price' : 'any')}
-                onChange={event => setBudget(event.target.value)}>
-                <option value="">{t(kind === 'car' ? 'max_price' : 'any')}</option>
-                {prices.map(value => <option key={value} value={value}>≤ {value.toLocaleString(i18n.language)} AED</option>)}
-              </select>
-            </label>}
-        </div>
+          </label>}
+      </div>
+      <div className="offers">
         <div className="result-heading">
-          <span role="status">{state === 'loading' ? t('loading') : t('matches', { count: matches.length })}</span>
+          <span role="status">{state === 'loading' ? <span className="pending">{t('loading')}</span> : t('matches', { count: matches.length })}</span>
           {(query || group || budget) && <button className="reset" onClick={reset}>{t('reset')}</button>}
           {refresh?.intervalHours === 12 && <span className="schedule"><Clock3 size={15} /> {t('schedule')}</span>}
         </div>

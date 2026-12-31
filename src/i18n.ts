@@ -23,7 +23,14 @@ export async function switchLanguage(lang: string) {
   if (!Object.hasOwn(languages, lang)) return;
   if (!i18n.hasResourceBundle(lang, 'ui')) {
     const load = (name: string) => locales[`./locales/${lang}/${name}.json`]();
-    const [ui, data, guide] = await Promise.all([load('ui'), load('data'), load('guide')]);
+    // A stalled translation download must leave the language picker usable.
+    let timeout: ReturnType<typeof setTimeout>;
+    const deadline = new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => reject(new Error('Language request timed out')), 10_000);
+    });
+    const [ui, data, guide] = await Promise.race([
+      Promise.all([load('ui'), load('data'), load('guide')]), deadline,
+    ]).finally(() => clearTimeout(timeout));
     // Machine translation also altered Arabic names and other non-translatable fields.
     const localized = districts.map(d => {
       const entry = (data as District[]).find((item) => item.id === d.id);

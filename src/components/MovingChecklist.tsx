@@ -37,6 +37,7 @@ export default function MovingChecklist() {
     <details className="checklist">
       <summary>
         <ListChecks size={22} /> <span>{t('move_list')}</span>
+        <progress aria-hidden="true" max={steps.length} value={done.length} />
         <span aria-live="polite">{done.length} / {steps.length}</span> <ChevronDown size={18} />
       </summary>
       <ul>{steps.map(id =>

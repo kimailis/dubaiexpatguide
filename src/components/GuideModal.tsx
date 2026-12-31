@@ -52,7 +52,7 @@ export default function GuideModal({ guide, onClose }: GuideModalProps) {
   const current = guide.tabs.find(tab => tab.id === activeTab);
   const tabs = guide.tabs.map(tab => ({ ...tab, icon: iconMap[tab.icon] ?? <Book size={20} /> }));
   return (
-    <Reader title={guide.title} subtitle={guide.shortDescription} tabs={tabs} active={activeTab}
+    <Reader photo={guide.id} title={guide.title} subtitle={guide.shortDescription} tabs={tabs} active={activeTab}
       change={setActiveTab} closeId="close-guide-btn" onClose={onClose}>
       {current?.sections.map((section, i) =>
         <section className="chapter" key={i}>

@@ -17,7 +17,10 @@ export function useListings(path: string) {
       if (controller) return;
       controller = new AbortController();
       const request = controller;
-      const timeout = setTimeout(() => request.abort(), 10_000);
+      const timeout = setTimeout(() => {
+        if (!stopped) setState('offline');
+        request.abort();
+      }, 10_000);
       try {
         const response = await fetch(path, { signal: request.signal });
         if (!response.ok) throw new Error('Feed unavailable');

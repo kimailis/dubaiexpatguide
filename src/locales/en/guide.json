@@ -614,7 +614,7 @@
   {
     "id": "property",
     "title": "Property Renting",
-    "shortDescription": "Navigating Ejari, cheques, brokerage fees, and tenant rights.",
+    "shortDescription": "Check a rent increase, agree on repairs and register your lease.",
     "icon": "Home",
     "tabs": [
       {
@@ -624,11 +624,24 @@
         "sections": [
           {
             "heading": "Tenant Rights",
-            "content": "The Real Estate Regulatory Agency (RERA) heavily regulates the landlord-tenant relationship to ensure stability.",
-            "bullets": [
-              "Eviction Notice: A landlord CANNOT ask you to leave on a whim. They must provide 12 months written notice, delivered via Notary Public or Registered Mail, and only for specific reasons (e.g., selling, moving in themselves).",
-              "Rent Increases: Determined strictly by the RERA Rent Calculator. If you are paying below market rate, they can only increase by a capped percentage (5-20% max).",
-              "Maintenance: By convention (and contract), the landlord handles major repairs (above 500 AED), while the tenant assumes minor wear-and-tear costs."
+            "content": "Keep your signed lease, Ejari certificate and payment receipts together.",
+            "listItems": [
+              {
+                "title": "Rent increases",
+                "description": "Check the proposed rent against the Dubai Land Department index. Keep the result and the date you received the renewal offer.",
+                "link": {
+                  "text": "Check the rental index",
+                  "url": "https://dubailand.gov.ae/en/eservices/rental-index-overview/rental-index/"
+                }
+              },
+              {
+                "title": "Repairs",
+                "description": "Read the maintenance clause before agreeing to pay. Report damage in writing and save dated photos and invoices."
+              },
+              {
+                "title": "Eviction notices",
+                "description": "Keep the original notice and its delivery date. The grounds and notice period depend on the circumstances. Ask the Rental Disputes Center to review any concerns."
+              }
             ]
           }
         ]
@@ -640,13 +653,16 @@
         "sections": [
           {
             "heading": "Cheques and Ejari",
-            "content": "The typical process for securing an apartment in Dubai.",
+            "content": "Before handing over a cheque, verify the broker, the owner and the payee.",
             "bullets": [
-              "Offer & Deposit: You place a 5% security deposit to take the property off the market.",
-              "Tenancy Contract & Cheques: You sign the contract and hand over post-dated cheques (usually 1, 2, 4, or sometimes up to 12). Cheque bouncing is a serious offense.",
-              "Ejari: You take the signed contract to a typing center to register it in the government Ejari system (approx 220 AED). This is required to activate water and electricity.",
-              "DEWA: Setup deposit for water and electricity (2,000 AED for apartments, 4,000 AED for villas)."
-            ]
+              "Write down the rent, deposit, fees and payment dates. Ask for a receipt for each payment.",
+              "Agree who will register the tenancy with Ejari. Check the unit number and contract dates on the certificate.",
+              "Confirm how to activate utilities and whether cooling has a separate account."
+            ],
+            "link": {
+              "text": "Register or renew with Ejari",
+              "url": "https://dubailand.gov.ae/en/eservices/register-renew-tenancy-contract/"
+            }
           },
           {
             "heading": "The Short-Term Strategy",

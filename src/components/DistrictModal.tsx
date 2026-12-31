@@ -76,7 +76,7 @@ export default function DistrictModal({ district, size, onClose }: {
       arabic={active === 'overview' ? district.arabicName : undefined}
       active={active} tabs={tabs} change={setActive} onClose={onClose} closeId="close-modal-btn">
       {kind && <>
-        {state === 'loading' && <p role="status">{t('loading')}</p>}
+        {state === 'loading' && <p className="pending" role="status">{t('loading')}</p>}
         {state === 'offline' && <p className="notice" role="status">{t('offline')}
           <button className="reset" onClick={reload}>{t('retry')}</button>
         </p>}

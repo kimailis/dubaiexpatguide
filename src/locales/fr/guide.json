@@ -614,7 +614,7 @@
   {
     "id": "property",
     "title": "Location de propriété",
-    "shortDescription": "Naviguer dans Ejari, les chèques, les frais de courtage et les droits des locataires.",
+    "shortDescription": "Vérifier une hausse de loyer, prévoir les réparations et enregistrer le bail.",
     "icon": "Home",
     "tabs": [
       {
@@ -624,11 +624,24 @@
         "sections": [
           {
             "heading": "Droits des locataires",
-            "content": "L'Agence de Régulation de l'Immobilier (RERA) réglemente fortement la relation propriétaire-locataire pour garantir la stabilité.",
-            "bullets": [
-              "Avis d'expulsion : Un propriétaire NE PEUT PAS vous demander de partir sur un coup de tête. Ils doivent fournir un préavis écrit de 12 mois, délivré par notaire ou par courrier recommandé, et uniquement pour des raisons spécifiques (par exemple, vente, emménagement eux-mêmes).",
-              "Augmentations de loyer : déterminées strictement par le calculateur de loyer RERA. Si vous payez en dessous du taux du marché, ils ne peuvent augmenter que d'un pourcentage plafonné (5 à 20 % maximum).",
-              "Entretien : Par convention (et contrat), le propriétaire prend en charge les grosses réparations (au-dessus de 500 AED), tandis que le locataire assume les frais d'usure mineurs."
+            "content": "Conservez ensemble votre bail signé, votre certificat Ejari et vos reçus.",
+            "listItems": [
+              {
+                "title": "Hausse de loyer",
+                "description": "Comparez le loyer proposé à l’indice du Dubai Land Department. Notez le résultat et la date de réception de l’offre de renouvellement.",
+                "link": {
+                  "text": "Consulter l’indice des loyers",
+                  "url": "https://dubailand.gov.ae/en/eservices/rental-index-overview/rental-index/"
+                }
+              },
+              {
+                "title": "Réparations",
+                "description": "Relisez la clause d’entretien avant de payer. Signalez les dégâts par écrit et conservez des photos datées et les factures."
+              },
+              {
+                "title": "Avis d’expulsion",
+                "description": "Conservez l’avis original et la date de réception. Les motifs et les délais dépendent de la situation. En cas de doute, contactez le Rental Disputes Center."
+              }
             ]
           }
         ]
@@ -640,13 +653,16 @@
         "sections": [
           {
             "heading": "Chèques et Ejari",
-            "content": "Le processus typique pour obtenir un appartement à Dubaï.",
+            "content": "Vérifiez l’identité du courtier, du propriétaire et du bénéficiaire avant de remettre un chèque.",
             "bullets": [
-              "Offre et dépôt : Vous versez un dépôt de garantie de 5 % pour retirer la propriété du marché.",
-              "Contrat de location et chèques : vous signez le contrat et remettez des chèques postdatés (généralement 1, 2, 4 ou parfois jusqu'à 12). Le chèque sans provision est une infraction grave.",
-              "Ejari : Vous apportez le contrat signé à un centre de dactylographie pour l'enregistrer dans le système gouvernemental Ejari (environ 220 AED). Ceci est nécessaire pour activer l’eau et l’électricité.",
-              "DEWA : Caution d'installation pour l'eau et l'électricité (2 000 AED pour les appartements, 4 000 AED pour les villas)."
-            ]
+              "Notez le loyer, le dépôt de garantie, les frais et les échéances. Demandez un reçu pour chaque paiement.",
+              "Déterminez qui enregistre le bail auprès d’Ejari. Vérifiez le numéro du logement et les dates du contrat sur le certificat.",
+              "Renseignez-vous sur la mise en service de l’eau et de l’électricité ainsi que sur la facturation de la climatisation."
+            ],
+            "link": {
+              "text": "Enregistrer ou renouveler le bail sur Ejari",
+              "url": "https://dubailand.gov.ae/en/eservices/register-renew-tenancy-contract/"
+            }
           },
           {
             "heading": "La stratégie à court terme",

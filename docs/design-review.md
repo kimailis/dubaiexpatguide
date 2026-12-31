@@ -11,6 +11,13 @@ The review follows a user moving to Dubai who needs to compare neighbourhoods, f
 | The directory only compared one-bedroom homes. | Home size, yearly ceiling and pet filters update the map and list. A district calculator uses an editable estimate. | For AED 120,000/year, two payments and AED 6,500 in extras, expect AED 10,000/month and AED 66,500 initially. |
 | Broad descriptions gave little help at a viewing. | Each district suggests a specific route or access check. Six moving tasks link to official services. | Review each language and confirm checklist changes persist after reload. |
 
+## Loading and navigation
+
+1. At 390 CSS pixels, open the directory, block additional scripts and select Property Renting. The first chapter, topic picker and close button should appear immediately. The previous implementation put the top left corner of a loading box at the centre of the viewport and waited on several more downloads.
+2. Open each of the other guides and the six footer buttons. Each opens a native dialog with one close action. Titles and content remain readable even when the [cover photographs](photography.md) are unavailable.
+3. Move between Rentals, Jobs and Cars. These views share one listings response. Each view has its own filter defaults. A stalled request offers a retry after ten seconds. When a map download fails, the directory and guides remain accessible.
+4. Check the phone navigation above the safe area, the selected topic while hovering, and keyboard focus in both appearances. Review text contrast over photographs manually because automated checks cannot fully evaluate image backgrounds.
+
 ## Design references
 
 - [Apple layout](https://developer.apple.com/design/human-interface-guidelines/layout), [typography](https://developer.apple.com/design/human-interface-guidelines/typography) and [dark mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode) informed the reading width, type hierarchy, adaptive layouts, safe areas and separate colour values in each appearance.

@@ -11,7 +11,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }> {
     if (!this.state.failed) return this.props.children;
     return (
       <main className="wrap py-12" role="alert">
-        <h1 className="text-3xl font-serif">Dubai Expat Guide</h1>
+        <h1 className="text-3xl font-semibold">Dubai Expat Guide</h1>
         <p className="my-4">We couldn’t load this page. Check your connection and try again.</p>
         <button className="underline" onClick={() => location.reload()}>Reload</button>
       </main>

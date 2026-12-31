@@ -58,10 +58,12 @@ for (const [width, colorScheme] of [[1280, 'light'], [320, 'dark']] as const) {
       await scan(topic);
     }
     await page.keyboard.press('Escape');
-    await page.locator('a[href="#guide/employment"]').click();
-    await expect(region).toBeVisible();
-    await scan('Employment guide');
-    await page.keyboard.press('Escape');
+    for (const guide of ['employment', 'property']) {
+      await page.locator('a[href="#guide/' + guide + '"]').click();
+      await expect(region).toBeVisible();
+      await scan(guide + ' guide');
+      await page.keyboard.press('Escape');
+    }
     await page.locator('.checklist summary').click();
     await scan('Moving checklist');
     await page.locator('.checklist summary').click();
